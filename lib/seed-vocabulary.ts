@@ -1,3 +1,4 @@
+import { weekOneVocabulary } from '@/lib/curriculum-week1';
 import { newCard } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
@@ -79,7 +80,13 @@ const originalCorrections: Record<number, string> = {
 };
 
 export function createSeedVocabulary(now = new Date()): VocabularyItem[] {
-  return auditVocabulary(rows.map(([target, translation, category, exampleTarget, exampleTranslation, mnemonicSuggestion], index) => ({
+  const planned: VocabularyItem[] = weekOneVocabulary.map((word) => ({
+    ...word,
+    card: newCard(now),
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  }));
+  return auditVocabulary([...rows.map(([target, translation, category, exampleTarget, exampleTranslation, mnemonicSuggestion], index): VocabularyItem => ({
     id: `sw-${String(index + 1).padStart(3, '0')}`,
     language: 'sw',
     target,
@@ -95,5 +102,5 @@ export function createSeedVocabulary(now = new Date()): VocabularyItem[] {
     card: newCard(now),
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
-  })));
+  })), ...planned]);
 }

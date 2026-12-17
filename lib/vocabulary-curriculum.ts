@@ -1,3 +1,4 @@
+import { learningPacks } from '@/lib/curriculum';
 import type { CurriculumRole, VocabularyItem } from '@/lib/types';
 
 type CurriculumMeta = NonNullable<VocabularyItem['curriculum']>;
@@ -206,7 +207,9 @@ export const curriculumRoleLabels: Record<CurriculumRole, string> = {
 };
 
 export function curriculumOrder(word: VocabularyItem) {
-  const unitOrder = ['a1-greetings', ...Object.keys(unitCoreIds)];
+  const unitOrder = [...learningPacks]
+    .sort((a, b) => a.order - b.order)
+    .map((pack) => pack.id);
   const roleOrder: CurriculumRole[] = [
     'core',
     'helper',

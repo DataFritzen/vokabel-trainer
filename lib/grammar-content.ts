@@ -1,3 +1,4 @@
+import { weekOneExerciseSeeds } from '@/lib/curriculum-week1';
 import { newCard } from '@/lib/scheduler';
 import type { GrammarExercise, GrammarLesson, VocabularyItem } from '@/lib/types';
 
@@ -8,6 +9,13 @@ export const grammarLessons: GrammarLesson[] = [
   { id: 'negation', level: 'A1', title: 'Präsens verneinen', summary: 'Der positive Subjektmarker wird negativ, -na- fällt weg und bei regulären Verben wird -a zu -i.', formula: 'si/hu/ha/hatu/ham/hawa + Stamm + i', example: 'Ninapenda chai. → Sipendi chai.' },
   { id: 'objektmarker', level: 'A1', title: '„dich“ im Verb: -ku-', summary: 'Der Objektmarker steht zwischen Zeitmarker und Verbstamm.', formula: 'Subjekt + Zeit + ku + Stamm + Endung', example: 'Ni-na-ku-saidia. → Ich helfe dir.' },
   { id: 'infinitiv', level: 'A1', title: 'Zwei Verben verbinden', summary: 'Nach wollen, gehen oder anfangen folgt häufig der Infinitiv mit ku-.', formula: 'konjugiertes Verb + ku + Stamm + a', example: 'Nataka kula. · Ninaenda kununua mkate.' },
+  { id: 'kopula', level: 'A1', title: 'Sein mit ni und si', summary: 'ni verbindet zwei Dinge wie „bin, bist, ist, sind“; si verneint. Beide bleiben für jede Person gleich.', formula: 'A + ni + B · A + si + B', example: 'Mimi ni mgeni. · Yeye si mtalii.' },
+  { id: 'personen', level: 'A1', title: 'Alle sechs Personen', summary: 'Jede Person hat ihren eigenen Subjektmarker vor dem Zeitmarker.', formula: 'ni / u / a / tu / m / wa + na + Stamm', example: 'Ninaishi · Unaishi · Anaishi · Tunaishi · Mnaishi · Wanaishi' },
+  { id: 'fragen', level: 'A1', title: 'Fragewörter', summary: 'Das Fragewort steht meist dort, wo im Aussagesatz die Antwort stünde – oft am Satzende.', formula: 'Aussage + nani / nini / wapi / lini · Nomen + gani', example: 'Unaenda wapi? · Unataka nini? · Chakula gani?' },
+  { id: 'zahlen', level: 'A1', title: 'Zahlen & Preise', summary: 'Die Zahl steht nach dem Nomen. Preise werden mit elfu (tausend) gebildet.', formula: 'Nomen + Zahl · elfu + Zahl', example: 'chai mbili · shilingi elfu tano' },
+  { id: 'klasse-m-wa', level: 'A1', title: 'Nominalklasse m-/wa-: Menschen', summary: 'Wörter für Menschen beginnen in der Einzahl mit m- (vor Vokal mw-) und in der Mehrzahl mit wa-. Das Verb zieht mit.', formula: 'm- → wa- · Verb: a- → wa-', example: 'Mtoto analala. → Watoto wanalala.' },
+  { id: 'haben', level: 'A1', title: 'Haben mit -na', summary: '„Haben“ ist Subjektmarker + na, wörtlich „mit sein“. Verneint wird mit den negativen Subjektmarkern.', formula: 'ni/u/a/tu/m/wa + na · si/hu/ha/hatu/ham/hawa + na', example: 'Nina kaka. · Sina pesa. · Hatuna muda.' },
+  { id: 'possessiv', level: 'A1', title: 'Mein, dein, sein', summary: 'Das Besitzwort steht nach dem Nomen. Sein Anfangslaut richtet sich nach der Klasse des Nomens.', formula: 'Nomen + w-/y-/l-/z- + -angu / -ako / -ake / -etu', example: 'mtoto wangu · rafiki yangu · jina lako' },
   { id: 'zeiten', level: 'A2', title: 'Vergangenheit, Perfekt, Zukunft', summary: '-li- erzählt Vergangenes, -me- betont ein Ergebnis und -ta- bildet die Zukunft.', formula: 'Subjekt + li/me/ta + Stamm + a', example: 'Nilipika. · Nimepika. · Nitapika.' },
   { id: 'ort', level: 'A2', title: 'Nipo, niko und nimo', summary: 'Die drei Ortskopeln unterscheiden einen konkreten Ort, eine allgemeine Lage und das Innere.', formula: 'ni + po/ko/mo', example: 'Nipo hapa. · Niko Zanzibar. · Nimo ndani.' },
 ];
@@ -32,6 +40,8 @@ export const verbProfiles: Record<string, VerbProfile> = {
   saidia: { infinitive: 'kusaidia', stem: '-saidia', meaning: 'helfen', firstPresent: 'ninakusaidia', you: 'unanisaidia', we: 'tunakusaidia', negativeI: 'sikusaidii', past: 'nilikusaidia', perfect: 'nimekusaidia', future: 'nitakusaidia', objectPerspective: true },
   pigia: { infinitive: 'kupigia simu', stem: '-pigia', meaning: 'anrufen', firstPresent: 'ninakupigia simu', you: 'unanipigia simu', we: 'tunakupigia simu', negativeI: 'sikupigii simu', past: 'nilikupigia simu', perfect: 'nimekupigia simu', future: 'nitakupigia simu', objectPerspective: true },
   ona: { infinitive: 'kuona', stem: '-ona', meaning: 'sehen', firstPresent: 'ninakuona', you: 'unaniona', we: 'tunakuona', negativeI: 'sikuoni', past: 'nilikuona', perfect: 'nimekuona', future: 'nitakuona', objectPerspective: true },
+  toka: { infinitive: 'kutoka', stem: '-toka', meaning: 'kommen aus', firstPresent: 'ninatoka', you: 'unatoka', we: 'tunatoka', negativeI: 'sitoki', past: 'nilitoka', perfect: 'nimetoka', future: 'nitatoka' },
+  ishi: { infinitive: 'kuishi', stem: '-ishi', meaning: 'wohnen, leben', firstPresent: 'ninaishi', you: 'unaishi', we: 'tunaishi', negativeI: 'siishi', past: 'niliishi', perfect: 'nimeishi', future: 'nitaishi' },
   rudi: { infinitive: 'kurudi', stem: '-rudi', meaning: 'zurückkehren', firstPresent: 'ninarudi', you: 'unarudi', we: 'tunarudi', negativeI: 'sirudi', past: 'nilirudi', perfect: 'nimerudi', future: 'nitarudi' },
 };
 
@@ -82,5 +92,6 @@ export function createGrammarExercises(words: VocabularyItem[], now = new Date()
     { id: 'general-tenses', lessonId: 'zeiten', kind: 'transform', title: 'In die Zukunft setzen', prompt: 'Setze „Ninapika.“ in die Zukunft.', answer: 'Nitapika.', alternatives: ['nitapika'], hint: 'Ersetze -na- durch -ta-.', explanation: '-ta- ist der Zukunftsmarker.', card: newCard(now) },
     { id: 'general-place', lessonId: 'ort', kind: 'build', title: 'Ort ausdrücken', prompt: 'Bilde: „Ich bin hier.“', answer: 'Nipo hapa.', alternatives: ['niko hapa'], hint: 'Für einen konkreten Ort: -po.', explanation: 'Nipo hapa bezeichnet einen konkreten Ort. Niko hapa wird ebenfalls verwendet, ist aber weniger spezifisch.', card: newCard(now) },
   ];
-  return [...general, ...greetingExercises, ...wordExercises];
+  const weekOne: GrammarExercise[] = weekOneExerciseSeeds.map((exercise) => ({ ...exercise, card: newCard(now) }));
+  return [...general, ...greetingExercises, ...weekOne, ...wordExercises];
 }

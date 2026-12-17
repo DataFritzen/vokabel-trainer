@@ -311,10 +311,14 @@ export function SemaApp() {
       snapshot.activeRound?.dayKey === dayKey
         ? snapshot.activeRound.roundNumber + 1
         : 1;
+    const packIds = new Set([
+      ...pack.vocabularyIds,
+      ...(pack.supportingVocabularyIds ?? []),
+    ]);
     setSnapshot({
       ...snapshot,
       vocabulary: snapshot.vocabulary.map((word) =>
-        pack.vocabularyIds.includes(word.id) &&
+        packIds.has(word.id) &&
         word.learningStatus !== 'archived'
           ? {
               ...word,
@@ -997,7 +1001,12 @@ function Today({
 }) {
   const focus =
     words.find((word) => word.target.includes('Ninakushukuru')) ?? words[0];
-  const firstPack = learningPacks[0];
+  const firstPack =
+    learningPacks.find(
+      (pack) =>
+        pack.activation === 'on-start' &&
+        !snapshot.startedLearningPackIds.includes(pack.id),
+    ) ?? learningPacks[learningPacks.length - 1];
   const packWords = firstPack.vocabularyIds
     .map((id) => curriculumWords.find((word) => word.id === id))
     .filter((word): word is VocabularyItem => Boolean(word));
@@ -1170,7 +1179,8 @@ function Today({
             <CardHeader className="bg-[#fbf2db] p-6 sm:p-7">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-[#123f3a] px-3 py-1 text-xs font-bold text-white">
-                  A1 · Lerneinheit 1
+                  {firstPack.week ? `Woche ${firstPack.week} · ` : ''}
+                  {firstPack.level} · Lerneinheit {firstPack.order}
                 </span>
                 <span className="text-xs font-semibold text-[#8f671f]">
                   {packPracticed}/{packWords.length} begonnen

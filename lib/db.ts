@@ -35,7 +35,10 @@ export function createInitialSnapshot(): AppSnapshot {
   const plannedIds = new Set(
     learningPacks
       .filter((pack) => pack.activation === 'on-start')
-      .flatMap((pack) => pack.vocabularyIds),
+      .flatMap((pack) => [
+        ...pack.vocabularyIds,
+        ...(pack.supportingVocabularyIds ?? []),
+      ]),
   );
   const vocabulary = createSeedVocabulary().map((word) =>
     ensureVocabularySkillCards({
@@ -101,11 +104,24 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
       )
       .map((pack) => pack.id);
   const startedIds = new Set(startedLearningPackIds);
+  // Neu hinzugekommene Einheiten bleiben geplant, bis sie im Lernpfad
+  // gestartet werden – sonst landen alle neuen Karten sofort im Tagesplan.
+  const onStartPackIds = new Set(
+    learningPacks
+      .filter((pack) => pack.activation === 'on-start')
+      .map((pack) => pack.id),
+  );
   const vocabulary = auditVocabulary([
     ...raw.vocabulary,
-    ...seed.filter(
-      (word) => !existingIds.has(word.id) && !deletedIds.has(word.id),
-    ),
+    ...seed
+      .filter((word) => !existingIds.has(word.id) && !deletedIds.has(word.id))
+      .map((word) =>
+        word.learningPackId &&
+        onStartPackIds.has(word.learningPackId) &&
+        !startedIds.has(word.learningPackId)
+          ? { ...word, learningStatus: 'planned' as const }
+          : word,
+      ),
   ]).map((word) =>
     ensureVocabularySkillCards({
       ...word,
