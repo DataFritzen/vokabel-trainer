@@ -56,6 +56,7 @@ import {
 import { grammarExercisesForVocabulary } from '@/lib/grammar-content';
 import { learningStage, learningStageMeta } from '@/lib/learning-status';
 import { isDue, schedule } from '@/lib/scheduler';
+import { dueGrammarExercises, exercisesForPack } from '@/lib/unit-grammar';
 import {
   buildVocabularyTrainingTasks,
   ensureVocabularySkillCards,
@@ -82,7 +83,11 @@ type View =
   | 'grammar'
   | 'progress'
   | 'settings';
-type SessionState = { words: VocabularyItem[]; nonce: number };
+type SessionState = {
+  words: VocabularyItem[];
+  nonce: number;
+  packId?: string;
+};
 type TrainingSessionState = {
   tasks: VocabularyTrainingTask[];
   mode: VocabularyTrainingMode;
@@ -137,6 +142,12 @@ function buildDailyRound(
       : [],
   );
   const packOrder = new Map(learningPacks.map((pack) => [pack.id, pack.order]));
+  const nextUnstartedOrder =
+    learningPacks.find(
+      (pack) =>
+        pack.activation === 'on-start' &&
+        !snapshot.startedLearningPackIds.includes(pack.id),
+    )?.order ?? Infinity;
   const pool = words.filter((word) => {
     const seenToday = lastByWord.has(word.id);
     return word.card.reps === 0 || seenToday || isDue(word.card);
@@ -155,7 +166,17 @@ function buildDailyRound(
               ? 10
               : -20;
     const unitId = word.curriculum?.unitId ?? word.learningPackId;
-    const unitBonus = Math.max(0, 70 - (packOrder.get(unitId ?? '') ?? 9) * 8);
+    const unitOrder = packOrder.get(unitId ?? '') ?? 13;
+    const unitBonus = Math.max(0, 104 - unitOrder * 8);
+    // Neue Karten aus Einheiten, die im Pfad hinter der nächsten noch nicht
+    // begonnenen Einheit liegen, warten hinter fälligen Wiederholungen.
+    if (
+      !review &&
+      word.card.reps === 0 &&
+      unitOrder > nextUnstartedOrder &&
+      !snapshot.startedLearningPackIds.includes(unitId ?? '')
+    )
+      return 250 + unitBonus - (activeIds.has(word.id) ? 20 : 0);
     if (!review)
       return (
         (word.card.reps > 0 && isDue(word.card)
@@ -247,6 +268,23 @@ export function SemaApp() {
     (exercise) =>
       !exercise.vocabularyId || activeWordIds.has(exercise.vocabularyId),
   );
+  // Formübungen kommen erst, wenn das zugehörige Wort mindestens einmal
+  // gelernt wurde – sonst würde die Form vor der Bedeutung abgefragt.
+  const learnedWordIds = new Set(
+    words.filter((word) => word.card.reps > 0).map((word) => word.id),
+  );
+  const readyGrammarExercises = activeGrammarExercises.filter(
+    (exercise) =>
+      !exercise.vocabularyId || learnedWordIds.has(exercise.vocabularyId),
+  );
+  const sessionPack = session?.packId
+    ? learningPacks.find((pack) => pack.id === session.packId)
+    : undefined;
+  const followUp = !session
+    ? []
+    : sessionPack
+      ? exercisesForPack(sessionPack, readyGrammarExercises)
+      : dueGrammarExercises(readyGrammarExercises);
   const due = words.filter((word) => isDue(word.card)).length;
   const learned = words.filter((word) => learningStage(word) === 'safe').length;
   const todayKey = localDayKey();
@@ -340,6 +378,7 @@ export function SemaApp() {
     setSession({
       words: selected.map((word) => ({ ...word, learningStatus: 'active' })),
       nonce: roundNumber,
+      packId,
     });
   };
   const startVocabularyTraining = (
@@ -763,8 +802,10 @@ export function SemaApp() {
           {view === 'path' && (
             <LearningPath
               words={languageWords}
+              exercises={activeGrammarExercises}
               startedPackIds={snapshot.startedLearningPackIds}
               onStart={startLearningPack}
+              onGrammar={setGrammarSession}
               onWord={setSelectedWord}
             />
           )}
@@ -875,6 +916,17 @@ export function SemaApp() {
           onSaveMemoryHelp={saveMemoryHelp}
           onRepeat={() => setSession({ ...session, nonce: session.nonce + 1 })}
           onNewRound={createNewRound}
+          nextStep={
+            followUp.length
+              ? {
+                  label: `Weiter: ${followUp.length} Formübungen`,
+                  onStart: () => {
+                    setSession(null);
+                    setGrammarSession(followUp);
+                  },
+                }
+              : undefined
+          }
         />
       )}
       {trainingSession && (

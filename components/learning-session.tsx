@@ -182,6 +182,7 @@ export function LearningSession({
   onSaveMemoryHelp,
   onRepeat,
   onNewRound,
+  nextStep,
 }: {
   words: VocabularyItem[];
   roundNumber: number;
@@ -193,6 +194,7 @@ export function LearningSession({
   ) => Promise<VocabularyItem>;
   onRepeat: () => void;
   onNewRound: () => void;
+  nextStep?: { label: string; onStart: () => void };
 }) {
   const [queue, setQueue] = useState(words.map((word) => ({ word, tries: 0 })));
   const [index, setIndex] = useState(0);
@@ -274,7 +276,19 @@ export function LearningSession({
               auswählt.
             </p>
             <div className="mt-6 grid gap-2">
-              <Button className="w-full rounded-xl" onClick={onRepeat}>
+              {nextStep && (
+                <Button
+                  className="w-full rounded-xl"
+                  onClick={nextStep.onStart}
+                >
+                  {nextStep.label}
+                </Button>
+              )}
+              <Button
+                className="w-full rounded-xl"
+                variant={nextStep ? 'outline' : 'default'}
+                onClick={onRepeat}
+              >
                 Gleiche Runde wiederholen
               </Button>
               <Button

@@ -20,23 +20,25 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { learningPacks } from '@/lib/curriculum';
+import { learningPacks, pathStages, unitsPerWeek } from '@/lib/curriculum';
+import { grammarLessons } from '@/lib/grammar-content';
+import { belongsToPack, exercisesForPack } from '@/lib/unit-grammar';
 import { wordMastery } from '@/lib/vocabulary-training';
-import type { VocabularyItem } from '@/lib/types';
-
-const weekTitles: Record<number, string> = {
-  1: 'Sätze über dich und andere',
-};
+import type { GrammarExercise, VocabularyItem } from '@/lib/types';
 
 export function LearningPath({
   words,
+  exercises,
   startedPackIds,
   onStart,
+  onGrammar,
   onWord,
 }: {
   words: VocabularyItem[];
+  exercises: GrammarExercise[];
   startedPackIds: string[];
   onStart: (packId: string) => void;
+  onGrammar: (items: GrammarExercise[]) => void;
   onWord: (word: VocabularyItem) => void;
 }) {
   return (
@@ -51,10 +53,10 @@ export function LearningPath({
               Dein Lernpfad in echten Gesprächszielen
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70">
-              Dein Grundstock aus sieben Einheiten ist pädagogisch geordnet.
-              Darauf baut der Monatsplan auf: fünf neue Einheiten pro Woche,
-              jede mit sieben Kernbausteinen und passender Grammatik. Neue
-              Inhalte werden erst beim Start aktiv.
+              Ein durchgehender Pfad vom ersten Gruß bis zum Erzählen. Jede
+              Einheit verbindet sieben Kernbausteine mit der passenden Regel.
+              Deine bisherigen Wörter stehen dort, wo sie im Lehrplan
+              hingehören; neue Einheiten werden erst beim Start aktiv.
             </p>
           </div>
           <span className="grid size-16 place-items-center rounded-2xl bg-white/10">
@@ -70,12 +72,10 @@ export function LearningPath({
               <Brain className="size-5 text-primary" />
             </span>
             <div>
-              <strong className="block">
-                Lernpfad = Inhalt und Reihenfolge
-              </strong>
+              <strong className="block">Schritt 1 · Wörter lernen</strong>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Hier lernst du die sieben Bedeutungen und Gesprächsbausteine
-                einer Situation.
+                Zuerst die sieben Bedeutungen und Gesprächsbausteine einer
+                Situation.
               </p>
             </div>
           </div>
@@ -85,10 +85,10 @@ export function LearningPath({
               <BookOpenCheck className="size-5 text-[#8f671f]" />
             </span>
             <div>
-              <strong className="block">Grammatik = Formen und Satzbau</strong>
+              <strong className="block">Schritt 2 · Formen üben</strong>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Passende Übungen hängen an denselben Wörtern, haben aber einen
-                eigenen Lernstand und Terminplan.
+                Danach die Regel der Einheit mit denselben Wörtern. Jede Form
+                hat ihren eigenen Wiederholungstermin.
               </p>
             </div>
           </div>
@@ -114,6 +114,16 @@ export function LearningPath({
           pack.activation === 'already-active' ||
           startedPackIds.includes(pack.id);
         const practiced = packWords.filter((word) => word.card.reps > 0).length;
+        const stage = pathStages[pack.week ?? 0];
+        const lessons = grammarLessons.filter((lesson) =>
+          (pack.grammarLessonIds ?? []).includes(lesson.id),
+        );
+        const unitExercises = exercises.filter((exercise) =>
+          belongsToPack(exercise, pack),
+        );
+        const formsPracticed = unitExercises.filter(
+          (exercise) => exercise.card.reps > 0,
+        ).length;
         const average = packWords.length
           ? Math.round(
               packWords.reduce(
@@ -128,16 +138,19 @@ export function LearningPath({
               <div className="flex items-end justify-between gap-4 pt-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">
-                    {pack.week ? 'Monatsplan' : 'Bisher gelernt'}
+                    {stage.label}
                   </p>
                   <h2 className="font-heading text-2xl font-bold">
-                    {pack.week
-                      ? `Woche ${pack.week} · ${weekTitles[pack.week] ?? ''}`
-                      : 'Dein Grundstock'}
+                    {stage.title}
                   </h2>
                 </div>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-right text-xs text-muted-foreground">
                   {sectionStarted}/{section.length} Einheiten begonnen
+                  {(pack.week ?? 0) >= 1 && section.length < unitsPerWeek && (
+                    <span className="block">
+                      {unitsPerWeek - section.length} weitere folgen
+                    </span>
+                  )}
                 </span>
               </div>
             )}
@@ -165,7 +178,7 @@ export function LearningPath({
                       <span>{practiced}/7 Kernbausteine trainiert</span>
                       <span>
                         {pack.activation === 'already-active'
-                          ? 'aus deiner Excel-Liste'
+                          ? 'schon aktiv'
                           : started
                             ? 'aktiv'
                             : 'Vorschau'}
@@ -177,9 +190,20 @@ export function LearningPath({
                     className="mt-4 rounded-xl"
                     onClick={() => onStart(pack.id)}
                   >
-                    {started ? 'Lerneinheit üben' : 'Lerneinheit beginnen'}{' '}
+                    {started ? 'Wörter üben' : 'Lerneinheit beginnen'}{' '}
                     <ArrowRight />
                   </Button>
+                  {started && unitExercises.length > 0 && (
+                    <Button
+                      variant="outline"
+                      className="mt-2 rounded-xl bg-transparent"
+                      onClick={() =>
+                        onGrammar(exercisesForPack(pack, unitExercises))
+                      }
+                    >
+                      Formen üben · {formsPracticed}/{unitExercises.length}
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent className="p-6 sm:p-7">
                   <p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">
@@ -209,6 +233,27 @@ export function LearningPath({
                       </button>
                     ))}
                   </div>
+                  {lessons.length > 0 && (
+                    <div className="mt-4 rounded-xl bg-[#fff0d5]/60 p-4">
+                      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-[#8f671f]">
+                        <BookOpenCheck className="size-4" /> Regel dieser
+                        Einheit
+                      </p>
+                      {lessons.map((lesson) => (
+                        <div key={lesson.id} className="mt-3">
+                          <strong className="block text-sm">
+                            {lesson.title}
+                          </strong>
+                          <code className="mt-1 block text-xs font-semibold text-primary">
+                            {lesson.formula}
+                          </code>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {lesson.example}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {supportWords.length > 0 && (
                     <details className="mt-4 rounded-xl bg-muted p-3">
                       <summary className="cursor-pointer text-xs font-semibold text-primary">

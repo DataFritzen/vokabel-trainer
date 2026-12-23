@@ -122,6 +122,7 @@ export type LearningPack = {
   level: 'A1' | 'A2' | 'B1';
   order: number;
   week?: number;
+  grammarLessonIds?: string[];
   title: string;
   goal: string;
   vocabularyIds: string[];
