@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { LearningIllustration } from '@/components/learning-illustration';
+import { VocabularyCardLinks } from '@/components/vocabulary-card-links';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
 import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import {
@@ -14,6 +15,7 @@ import {
   type VocabularyTrainingTask,
 } from '@/lib/vocabulary-training';
 import type { Grade } from '@/components/learning-session';
+import type { VocabularyItem } from '@/lib/types';
 
 function normalize(value: string) {
   return value
@@ -25,16 +27,20 @@ function normalize(value: string) {
 
 export function VocabularyTrainingSession({
   tasks,
+  allWords,
   onClose,
   onReview,
   onRepeat,
   onNewSet,
+  onOpenWord,
 }: {
   tasks: VocabularyTrainingTask[];
+  allWords: VocabularyItem[];
   onClose: () => void;
   onReview: (task: VocabularyTrainingTask, grade: Grade) => void;
   onRepeat: () => void;
   onNewSet: () => void;
+  onOpenWord: (word: VocabularyItem) => void;
 }) {
   const [queue, setQueue] = useState(tasks.map((task) => ({ task, tries: 0 })));
   const [index, setIndex] = useState(0);
@@ -76,7 +82,7 @@ export function VocabularyTrainingSession({
     <div className="fixed inset-0 z-50 grid place-items-center bg-[#082b28]/60 p-3 backdrop-blur-sm">
       <dialog
         open
-        className="m-0 w-full max-w-3xl overflow-hidden rounded-3xl border-0 bg-card p-0 text-foreground shadow-2xl"
+        className="m-0 max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-3xl border-0 bg-card p-0 text-foreground shadow-2xl"
       >
         {finished ? (
           <div className="mx-auto max-w-md p-8 text-center">
@@ -140,6 +146,11 @@ export function VocabularyTrainingSession({
               <h2 className="mt-6 max-w-2xl text-center font-heading text-3xl font-bold text-primary sm:text-4xl">
                 {current.task.prompt}
               </h2>
+              <VocabularyCardLinks
+                word={current.task.word}
+                words={allWords}
+                onOpenWord={onOpenWord}
+              />
               {revealed && <div className="mt-5"><LearningIllustration word={current.task.word} /></div>}
               <div className="mt-8 w-full max-w-xl">
                 <Input

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { getMedia } from '@/lib/db';
 import { LearningIllustration } from '@/components/learning-illustration';
+import { VocabularyCardLinks } from '@/components/vocabulary-card-links';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
 import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
@@ -179,6 +180,7 @@ function MemoryHelpEditor({
 
 export function LearningSession({
   words,
+  allWords,
   roundNumber,
   onClose,
   onReview,
@@ -186,8 +188,10 @@ export function LearningSession({
   onRepeat,
   onNewRound,
   nextStep,
+  onOpenWord,
 }: {
   words: VocabularyItem[];
+  allWords: VocabularyItem[];
   roundNumber: number;
   onClose: () => void;
   onReview: (item: VocabularyItem, grade: Grade) => void;
@@ -198,6 +202,7 @@ export function LearningSession({
   onRepeat: () => void;
   onNewRound: () => void;
   nextStep?: { label: string; onStart: () => void };
+  onOpenWord: (word: VocabularyItem) => void;
 }) {
   const [queue, setQueue] = useState(words.map((word) => ({ word, tries: 0 })));
   const [index, setIndex] = useState(0);
@@ -263,7 +268,7 @@ export function LearningSession({
       <dialog
         open
         aria-modal="true"
-        className="w-full max-w-3xl overflow-hidden rounded-3xl bg-card shadow-2xl"
+        className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-card shadow-2xl"
       >
         {finished ? (
           <div className="mx-auto max-w-md p-8 text-center">
@@ -345,6 +350,11 @@ export function LearningSession({
                 <Volume2 className="size-4" /> Gerätestimme
               </button>
               <AudioAsset id={current.word.audioMediaId} />
+              <VocabularyCardLinks
+                word={current.word}
+                words={allWords}
+                onOpenWord={onOpenWord}
+              />
               {revealed && <MemoryHelpEditor
                 key={current.word.id}
                 word={current.word}

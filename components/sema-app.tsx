@@ -868,6 +868,8 @@ export function SemaApp() {
       </nav>
       {selectedWord && (
         <VocabularyDetail
+          key={selectedWord.id}
+          referenceMode={Boolean(session || trainingSession || grammarSession)}
           words={snapshot.vocabulary}
           word={
             snapshot.vocabulary.find((word) => word.id === selectedWord.id) ??
@@ -910,6 +912,8 @@ export function SemaApp() {
         <LearningSession
           key={session.nonce}
           words={session.words}
+          allWords={snapshot.vocabulary}
+          onOpenWord={setSelectedWord}
           roundNumber={snapshot.activeRound?.roundNumber ?? 1}
           onClose={() => setSession(null)}
           onReview={addReview}
@@ -933,6 +937,8 @@ export function SemaApp() {
         <VocabularyTrainingSession
           key={trainingSession.nonce}
           tasks={trainingSession.tasks}
+          allWords={snapshot.vocabulary}
+          onOpenWord={setSelectedWord}
           onClose={() => setTrainingSession(null)}
           onReview={addWordSkillReview}
           onRepeat={() =>

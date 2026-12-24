@@ -48,6 +48,7 @@ export function VocabularyDetail({
   onRelatedWord,
   onArchive,
   onDelete,
+  referenceMode = false,
 }: {
   word: VocabularyItem;
   words: VocabularyItem[];
@@ -59,6 +60,7 @@ export function VocabularyDetail({
   onRelatedWord: (word: VocabularyItem) => void;
   onArchive: () => void;
   onDelete: () => void;
+  referenceMode?: boolean;
 }) {
   const grammar = exercises.filter((exercise) => exercise.kind !== 'sentence');
   const sentences = exercises.filter(
@@ -82,7 +84,7 @@ export function VocabularyDetail({
   return (
     <dialog
       open
-      className="fixed inset-0 z-50 m-0 grid h-full max-h-none w-full max-w-none place-items-center border-0 bg-[#082b28]/60 p-3 backdrop-blur-sm"
+      className="fixed inset-0 z-[90] m-0 grid h-full max-h-none w-full max-w-none place-items-center border-0 bg-[#082b28]/60 p-3 backdrop-blur-sm"
     >
       <div className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-card text-foreground shadow-2xl">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-card/95 p-4 backdrop-blur">
@@ -93,7 +95,7 @@ export function VocabularyDetail({
             </h2>
             <p className="text-sm text-muted-foreground">{word.translation}</p>
           </div>
-          <Button size="icon" variant="ghost" onClick={onClose}>
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label="Wortkarte schließen">
             <X />
           </Button>
         </header>
@@ -176,7 +178,7 @@ export function VocabularyDetail({
               </p>
             </div>
           )}
-          {word.learningStatus !== 'planned' && (
+          {!referenceMode && word.learningStatus !== 'planned' && (
             <section className="rounded-2xl border p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -384,7 +386,7 @@ export function VocabularyDetail({
               </div>
             </section>
           )}
-          {exercises.length ? (
+          {!referenceMode && (exercises.length ? (
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Aktiv trainieren
@@ -427,7 +429,7 @@ export function VocabularyDetail({
               Für dieses Wort sind noch keine prüfbaren Grammatik- oder
               Satzaufgaben hinterlegt.
             </div>
-          )}
+          ))}
           {mnemonicTextFor(word) && (
             <div className="flex gap-3 rounded-2xl border border-[#ead4a4] bg-[#fff8e8] p-4">
               <Lightbulb className="size-5 shrink-0 text-[#8d651d]" />
@@ -437,7 +439,7 @@ export function VocabularyDetail({
             </div>
           )}
         </div>
-        <footer className="grid gap-2 border-t p-4 sm:grid-cols-[1fr_auto_auto]">
+        {!referenceMode && <footer className="grid gap-2 border-t p-4 sm:grid-cols-[1fr_auto_auto]">
           <Button variant="outline" className="rounded-xl" onClick={onEdit}>
             <Pencil /> Vokabel bearbeiten
           </Button>
@@ -451,7 +453,7 @@ export function VocabularyDetail({
           >
             <Trash2 /> Löschen
           </Button>
-        </footer>
+        </footer>}
       </div>
     </dialog>
   );
