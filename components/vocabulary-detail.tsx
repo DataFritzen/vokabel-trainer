@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import {
   Archive,
   BookOpenCheck,
@@ -17,6 +19,10 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { curriculumRoleLabels } from '@/lib/vocabulary-curriculum';
 import { masteryPercent } from '@/lib/scheduler';
+import { getMedia } from '@/lib/db';
+import { LearningIllustration } from '@/components/learning-illustration';
+import { mnemonicTextFor } from '@/lib/mnemonic-content';
+import { relatedWordsFor, verbFormsFor, verbProfileFor } from '@/lib/word-profiles';
 import {
   vocabularyReadiness,
   verbFormLabels,
@@ -33,20 +39,24 @@ const statusLabel = {
 
 export function VocabularyDetail({
   word,
+  words,
   exercises,
   onClose,
   onEdit,
   onPractice,
   onTrain,
+  onRelatedWord,
   onArchive,
   onDelete,
 }: {
   word: VocabularyItem;
+  words: VocabularyItem[];
   exercises: GrammarExercise[];
   onClose: () => void;
   onEdit: () => void;
   onPractice: (items: GrammarExercise[]) => void;
   onTrain: (mode: VocabularyTrainingMode) => void;
+  onRelatedWord: (word: VocabularyItem) => void;
   onArchive: () => void;
   onDelete: () => void;
 }) {
@@ -56,6 +66,19 @@ export function VocabularyDetail({
   );
   const mastery = wordMastery(word);
   const readiness = vocabularyReadiness(word);
+  const profile = verbProfileFor(word);
+  const forms = verbFormsFor(word);
+  const related = relatedWordsFor(word, words);
+  const [imageUrl, setImageUrl] = useState('');
+  useEffect(() => {
+    let objectUrl = '';
+    void getMedia(word.imageMediaId).then((blob) => {
+      if (!blob) return;
+      objectUrl = URL.createObjectURL(blob);
+      setImageUrl(objectUrl);
+    }).catch(() => undefined);
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [word.imageMediaId]);
   return (
     <dialog
       open
@@ -75,6 +98,36 @@ export function VocabularyDetail({
           </Button>
         </header>
         <div className="space-y-5 p-5">
+          {imageUrl && (
+            // Lokale Blob-URLs aus IndexedDB werden nicht vom Next-Image-Loader verarbeitet.
+            // oxlint-disable-next-line next/no-img-element
+            <img src={imageUrl} alt={`Gedächtnisbild zu ${word.target}`} className="max-h-52 w-full rounded-2xl object-contain bg-muted" />
+          )}
+          {!word.imageMediaId && <LearningIllustration word={word} />}
+          {profile && (
+            <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">Verbprofil</p>
+              <h3 className="mt-1 font-heading text-xl font-bold">{profile.infinitive} · {profile.meaning}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Stamm {profile.stem} · du: {profile.you} · wir: {profile.we}</p>
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                {(Object.keys(verbFormLabels) as VerbFormKey[]).filter((key) => forms[key]).map((key) => (
+                  <div key={key} className="rounded-xl bg-card p-3">
+                    <span className="block text-xs text-muted-foreground">{verbFormLabels[key]}</span>
+                    <strong className="mt-1 block">{forms[key]}</strong>
+                  </div>
+                ))}
+              </div>
+              {profile.objectPerspective && <p className="mt-3 text-xs text-muted-foreground">In diesen Formen ist ein Objektmarker enthalten; bei „du“ wechselt „dich/dir“ zu „mich/mir“.</p>}
+            </section>
+          )}
+          {related.length > 0 && (
+            <section className="rounded-2xl border p-4">
+              <h3 className="font-heading text-lg font-bold">Verknüpfte Wörter und Sätze</h3>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {related.map((other) => <button key={other.id} onClick={() => onRelatedWord(other)} className="rounded-xl bg-muted p-3 text-left hover:bg-primary/10"><strong className="block text-sm">{other.target}</strong><span className="text-xs text-muted-foreground">{other.translation}</span></button>)}
+              </div>
+            </section>
+          )}
           <div className="flex flex-wrap gap-2">
             {word.cefrLevel && (
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-bold text-primary">
@@ -269,6 +322,13 @@ export function VocabularyDetail({
               </div>
             </div>
           )}
+          {word.morphemes && word.morphemes.length > 0 && (
+            <div className="rounded-2xl border p-4">
+              <strong className="text-sm">Wortbausteine</strong>
+              <div className="mt-2 flex flex-wrap gap-2">{word.morphemes.map((part, index) => <span key={`${part}-${index}`} className="rounded-lg bg-muted px-3 py-1 font-mono text-sm">{part}</span>)}</div>
+            </div>
+          )}
+          {word.notes && <div className="rounded-2xl border p-4"><strong className="text-sm">Besonderheit</strong><p className="mt-2 text-sm text-muted-foreground">{word.notes}</p></div>}
           {word.languageGuidance && (
             <section className="space-y-3">
               <div className="rounded-2xl border p-4">
@@ -368,11 +428,11 @@ export function VocabularyDetail({
               Satzaufgaben hinterlegt.
             </div>
           )}
-          {(word.personalMnemonic || word.mnemonicSuggestion) && (
+          {mnemonicTextFor(word) && (
             <div className="flex gap-3 rounded-2xl border border-[#ead4a4] bg-[#fff8e8] p-4">
               <Lightbulb className="size-5 shrink-0 text-[#8d651d]" />
               <p className="text-sm">
-                {word.personalMnemonic || word.mnemonicSuggestion}
+                {mnemonicTextFor(word)}
               </p>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { weekOneIds } from '@/lib/curriculum-week1';
+import { weekTwoIds } from '@/lib/curriculum-week2';
 import type { LearningPack } from '@/lib/types';
 
 // Der Lernpfad folgt der Lehrplan-Logik, nicht der Reihenfolge der
@@ -9,7 +10,7 @@ import type { LearningPack } from '@/lib/types';
 export const pathStages: Record<number, { label: string; title: string }> = {
   0: { label: 'Einstieg', title: 'Erste Worte' },
   1: { label: 'Woche 1', title: 'Sätze über dich und andere' },
-  2: { label: 'Woche 2', title: 'Dinge, Essen, Beschreiben' },
+  2: { label: 'Woche 2', title: 'Essen, Dinge und Planen' },
   3: { label: 'Woche 3', title: 'Erzählen' },
   4: { label: 'Woche 4', title: 'Tiefer reden' },
 };
@@ -170,6 +171,7 @@ const packs: LearningPack[] = [
     week: 2,
     title: 'Wochentage & Planung',
     goal: 'Du verstehst und nennst jeden Wochentag für einfache Verabredungen.',
+    grammarLessonIds: ['wochentage'],
     vocabularyIds: [
       'sw-013',
       'sw-014',
@@ -184,9 +186,45 @@ const packs: LearningPack[] = [
     activation: 'already-active',
   },
   {
-    id: 'a1-contact-help',
+    id: 'a1-things',
     level: 'A1',
     order: 11,
+    week: 2,
+    title: 'Dinge & ki-/vi-Mehrzahl',
+    goal: 'Du benennst Gegenstände und bildest ihre Mehrzahl mit ki-/vi-.',
+    grammarLessonIds: ['klasse-ki-vi'],
+    vocabularyIds: weekTwoIds('a1-things'),
+    prerequisiteIds: ['a1-food-market'],
+    activation: 'on-start',
+  },
+  {
+    id: 'a1-describing',
+    level: 'A1',
+    order: 12,
+    week: 2,
+    title: 'Dinge beschreiben',
+    goal: 'Du beschreibst Dinge und passt das Adjektiv an Singular und Plural an.',
+    grammarLessonIds: ['adjektiv-ki-vi'],
+    vocabularyIds: weekTwoIds('a1-describing'),
+    prerequisiteIds: ['a1-things'],
+    activation: 'on-start',
+  },
+  {
+    id: 'a1-time-plan',
+    level: 'A1',
+    order: 13,
+    week: 2,
+    title: 'Heute, gestern, morgen',
+    goal: 'Du ordnest Ereignisse zeitlich ein und verbindest Zeitwort und Verbform.',
+    grammarLessonIds: ['zeiten'],
+    vocabularyIds: weekTwoIds('a1-time-plan'),
+    prerequisiteIds: ['a1-weekdays'],
+    activation: 'on-start',
+  },
+  {
+    id: 'a1-contact-help',
+    level: 'A1',
+    order: 14,
     week: 3,
     title: 'Kontakt, Fragen & Hilfe',
     goal: 'Du stellst eine Frage, dankst, wartest, hilfst und hältst Kontakt.',
@@ -207,7 +245,7 @@ const packs: LearningPack[] = [
   {
     id: 'a1-meeting-location',
     level: 'A1',
-    order: 12,
+    order: 15,
     week: 3,
     title: 'Treffen & Orientierung',
     goal: 'Du fragst nach dem Ort, klärst Bereitschaft und koordinierst ein Treffen.',

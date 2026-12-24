@@ -1,4 +1,5 @@
 import { weekOneVocabulary } from '@/lib/curriculum-week1';
+import { weekTwoVocabulary } from '@/lib/curriculum-week2';
 import { newCard } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
@@ -80,7 +81,7 @@ const originalCorrections: Record<number, string> = {
 };
 
 export function createSeedVocabulary(now = new Date()): VocabularyItem[] {
-  const planned: VocabularyItem[] = weekOneVocabulary.map((word) => ({
+  const planned: VocabularyItem[] = [...weekOneVocabulary, ...weekTwoVocabulary].map((word) => ({
     ...word,
     card: newCard(now),
     createdAt: now.toISOString(),

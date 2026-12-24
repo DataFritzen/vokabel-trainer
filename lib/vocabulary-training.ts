@@ -1,4 +1,4 @@
-import { verbProfiles } from '@/lib/grammar-content';
+import { verbFormsFor, verbProfileFor } from '@/lib/word-profiles';
 import { isDue, masteryPercent, newCard } from '@/lib/scheduler';
 import type {
   SerializedCard,
@@ -49,12 +49,13 @@ export function ensureVocabularySkillCards(
   word: VocabularyItem,
   now = new Date(),
 ): VocabularyItem {
-  const formKeys = Object.keys(verbFormWeights) as VerbFormKey[];
-  const forms =
-    word.skillCards?.forms ??
-    (word.partOfSpeech === 'verb'
-      ? Object.fromEntries(formKeys.map((key) => [key, newCard(now)]))
-      : {});
+  const formKeys = (Object.keys(verbFormWeights) as VerbFormKey[]).filter(
+    (key) => Boolean(verbFormsFor(word)[key]),
+  );
+  const forms = Object.fromEntries(formKeys.map((key) => [
+    key,
+    word.skillCards?.forms[key] ?? newCard(now),
+  ]));
   return {
     ...word,
     skillCards: {
@@ -182,17 +183,10 @@ function formTask(
   word: VocabularyItem,
   form: VerbFormKey,
 ): VocabularyTrainingTask | null {
-  const profile = word.verbProfileId
-    ? verbProfiles[word.verbProfileId]
-    : undefined;
+  const profile = verbProfileFor(word);
   if (!profile) return null;
-  const values: Record<VerbFormKey, string> = {
-    present: profile.firstPresent,
-    past: profile.past,
-    perfect: profile.perfect,
-    future: profile.future,
-    negative: profile.negativeI,
-  };
+  const values = verbFormsFor(word);
+  if (!values[form]) return null;
   const timeHints: Record<VerbFormKey, string> = {
     present: 'ni-na-',
     past: 'ni-li-',

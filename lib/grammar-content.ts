@@ -1,4 +1,5 @@
 import { weekOneExerciseSeeds } from '@/lib/curriculum-week1';
+import { weekTwoExerciseSeeds } from '@/lib/curriculum-week2';
 import { newCard } from '@/lib/scheduler';
 import type { GrammarExercise, GrammarLesson, VocabularyItem } from '@/lib/types';
 
@@ -13,7 +14,10 @@ export const grammarLessons: GrammarLesson[] = [
   { id: 'personen', level: 'A1', title: 'Alle sechs Personen', summary: 'Jede Person hat ihren eigenen Subjektmarker vor dem Zeitmarker.', formula: 'ni / u / a / tu / m / wa + na + Stamm', example: 'Ninaishi · Unaishi · Anaishi · Tunaishi · Mnaishi · Wanaishi' },
   { id: 'fragen', level: 'A1', title: 'Fragewörter', summary: 'Das Fragewort steht meist dort, wo im Aussagesatz die Antwort stünde – oft am Satzende.', formula: 'Aussage + nani / nini / wapi / lini · Nomen + gani', example: 'Unaenda wapi? · Unataka nini? · Chakula gani?' },
   { id: 'zahlen', level: 'A1', title: 'Zahlen & Preise', summary: 'Die Zahl steht nach dem Nomen. Preise werden mit elfu (tausend) gebildet.', formula: 'Nomen + Zahl · elfu + Zahl', example: 'chai mbili · shilingi elfu tano' },
+  { id: 'wochentage', level: 'A1', title: 'Wochentage im Satz', summary: 'Ein Wochentag kann den Satz zeitlich einrahmen. Der Zeitmarker im Verb bleibt trotzdem wichtig.', formula: 'Wochentag + Subjekt + Zeit + Verbstamm', example: 'Jumatatu ninaenda sokoni.' },
   { id: 'klasse-m-wa', level: 'A1', title: 'Nominalklasse m-/wa-: Menschen', summary: 'Wörter für Menschen beginnen in der Einzahl mit m- (vor Vokal mw-) und in der Mehrzahl mit wa-. Das Verb zieht mit.', formula: 'm- → wa- · Verb: a- → wa-', example: 'Mtoto analala. → Watoto wanalala.' },
+  { id: 'klasse-ki-vi', level: 'A1', title: 'Nominalklasse ki-/vi-: Dinge', summary: 'Viele Gegenstände wechseln in der Mehrzahl von ki- zu vi-. Auch das passende Adjektiv wechselt.', formula: 'ki- → vi-', example: 'kitabu → vitabu · kiti → viti' },
+  { id: 'adjektiv-ki-vi', level: 'A1', title: 'Adjektive passen sich an', summary: 'Das Adjektiv steht nach dem Nomen und trägt hier dieselbe ki-/vi-Vorsilbe.', formula: 'ki-Nomen + ki-Adjektiv · vi-Nomen + vi-Adjektiv', example: 'kitabu kizuri → vitabu vizuri' },
   { id: 'haben', level: 'A1', title: 'Haben mit -na', summary: '„Haben“ ist Subjektmarker + na, wörtlich „mit sein“. Verneint wird mit den negativen Subjektmarkern.', formula: 'ni/u/a/tu/m/wa + na · si/hu/ha/hatu/ham/hawa + na', example: 'Nina kaka. · Sina pesa. · Hatuna muda.' },
   { id: 'possessiv', level: 'A1', title: 'Mein, dein, sein', summary: 'Das Besitzwort steht nach dem Nomen. Sein Anfangslaut richtet sich nach der Klasse des Nomens.', formula: 'Nomen + w-/y-/l-/z- + -angu / -ako / -ake / -etu', example: 'mtoto wangu · rafiki yangu · jina lako' },
   { id: 'zeiten', level: 'A2', title: 'Vergangenheit, Perfekt, Zukunft', summary: '-li- erzählt Vergangenes, -me- betont ein Ergebnis und -ta- bildet die Zukunft.', formula: 'Subjekt + li/me/ta + Stamm + a', example: 'Nilipika. · Nimepika. · Nitapika.' },
@@ -93,5 +97,6 @@ export function createGrammarExercises(words: VocabularyItem[], now = new Date()
     { id: 'general-place', lessonId: 'ort', kind: 'build', title: 'Ort ausdrücken', prompt: 'Bilde: „Ich bin hier.“', answer: 'Nipo hapa.', alternatives: ['niko hapa'], hint: 'Für einen konkreten Ort: -po.', explanation: 'Nipo hapa bezeichnet einen konkreten Ort. Niko hapa wird ebenfalls verwendet, ist aber weniger spezifisch.', card: newCard(now) },
   ];
   const weekOne: GrammarExercise[] = weekOneExerciseSeeds.map((exercise) => ({ ...exercise, card: newCard(now) }));
-  return [...general, ...greetingExercises, ...weekOne, ...wordExercises];
+  const weekTwo: GrammarExercise[] = weekTwoExerciseSeeds.map((exercise) => ({ ...exercise, card: newCard(now) }));
+  return [...general, ...greetingExercises, ...weekOne, ...weekTwo, ...wordExercises];
 }

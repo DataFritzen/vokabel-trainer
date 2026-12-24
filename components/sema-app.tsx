@@ -13,11 +13,9 @@ import {
   CircleAlert,
   Download,
   Flame,
-  Headphones,
   Languages,
   Library,
   Map as MapIcon,
-  Mic2,
   Plus,
   Search,
   Settings2,
@@ -870,6 +868,7 @@ export function SemaApp() {
       </nav>
       {selectedWord && (
         <VocabularyDetail
+          words={snapshot.vocabulary}
           word={
             snapshot.vocabulary.find((word) => word.id === selectedWord.id) ??
             selectedWord
@@ -890,6 +889,7 @@ export function SemaApp() {
             startVocabularyTraining(mode, 'weighted', selectedWord.id);
             setSelectedWord(null);
           }}
+          onRelatedWord={setSelectedWord}
           onArchive={() => archiveWord(selectedWord.id)}
           onDelete={() => deleteWord(selectedWord.id)}
         />
@@ -1206,23 +1206,6 @@ function Today({
               </CardContent>
             </Card>
           )}
-          <Card className="border-0 bg-[#fbf2db] ring-[#e8d7ae]">
-            <CardHeader>
-              <span className="mb-3 grid size-10 place-items-center rounded-xl bg-white/70 text-[#9b6c20]">
-                <Mic2 />
-              </span>
-              <CardTitle className="font-heading text-xl">
-                Hören & nachsprechen
-              </CardTitle>
-              <CardDescription>
-                Gerätestimme, eigene Aufnahme oder hochgeladenes KI-Audio –
-                lokal auf deinem Gerät.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex gap-2 text-xs text-[#806c48]">
-              <Headphones className="size-4" /> Im Vokabel-Editor verfügbar
-            </CardContent>
-          </Card>
         </div>
       </div>
       <section className="mx-auto mt-8 max-w-6xl">

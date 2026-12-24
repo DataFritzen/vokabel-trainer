@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { getMedia } from '@/lib/db';
+import { LearningIllustration } from '@/components/learning-illustration';
+import { mnemonicTextFor } from '@/lib/mnemonic-content';
 import { intervalLabel, masteryPercent, ratingLabels } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
 
@@ -137,8 +139,9 @@ function MemoryHelpEditor({
         className="mt-3 block text-xs font-medium"
         htmlFor={`memory-image-${word.id}`}
       >
-        Eigenes oder KI-generiertes Bild
+        Bild als Eselsbrücke
       </label>
+      <p className="mt-1 text-[11px] text-muted-foreground">Wähle eine ungewöhnliche Szene, die Klang und Bedeutung des Wortes verbindet.</p>
       <input
         id={`memory-image-${word.id}`}
         type="file"
@@ -219,10 +222,10 @@ export function LearningSession({
         </div>
       </div>
     );
-  const mnemonic =
-    current?.word.personalMnemonic || current?.word.mnemonicSuggestion;
+  const mnemonic = mnemonicTextFor(current.word);
   const showMnemonic =
     Boolean(mnemonic) && (revealed || masteryPercent(current.word.card) < 60);
+  const showImage = revealed || masteryPercent(current.word.card) < 60;
   const expected = current?.word.translation.split('/')[0].trim() ?? '';
   const roughlyCorrect =
     Boolean(normalize(answer)) &&
@@ -330,7 +333,7 @@ export function LearningSession({
               </div>
             </header>
             <div className="flex flex-1 flex-col items-center justify-center p-5 sm:p-10">
-              <ImageAsset id={current.word.imageMediaId} />
+              {showImage && (current.word.imageMediaId ? <ImageAsset id={current.word.imageMediaId} /> : <LearningIllustration word={current.word} />)}
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
                 {current.word.category}
               </span>

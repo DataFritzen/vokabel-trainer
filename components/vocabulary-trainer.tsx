@@ -199,9 +199,6 @@ export function VocabularyTrainer({
                 Deine größten Hebel
               </h2>
             </div>
-            <span className="text-xs text-muted-foreground">
-              ohne Hören & Aussprache
-            </span>
           </div>
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {analyses

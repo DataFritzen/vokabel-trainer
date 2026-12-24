@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { Fragment } from 'react';
+import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -254,6 +255,8 @@ export function LearningPath({
                       ))}
                     </div>
                   )}
+                  {pack.id === 'a1-people-family' && <div className="mt-4 rounded-xl border p-3"><Image src="/week1-m-wa.png" width={640} height={640} alt="Ein Erwachsener und ein Kind, darunter mehrere Erwachsene und Kinder" className="w-full rounded-lg" /><p className="mt-2 text-center text-xs font-semibold text-primary">Grammatikbild: mtu → watu · mtoto → watoto</p></div>}
+                  {pack.id === 'a1-things' && <div className="mt-4 rounded-xl border p-3"><Image src="/week2-ki-vi.png" width={768} height={512} alt="Je ein Buch, Stuhl und Becher, darunter jeweils mehrere davon" className="w-full rounded-lg" /><p className="mt-2 text-center text-xs font-semibold text-primary">Grammatikbild: kitabu → vitabu · kiti → viti · kikombe → vikombe</p></div>}
                   {supportWords.length > 0 && (
                     <details className="mt-4 rounded-xl bg-muted p-3">
                       <summary className="cursor-pointer text-xs font-semibold text-primary">

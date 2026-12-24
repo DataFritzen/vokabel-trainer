@@ -5,7 +5,6 @@ import {
   CalendarCheck2,
   Check,
   CircleDashed,
-  Ear,
   MapPin,
   MessageCircle,
   ShieldCheck,
@@ -140,8 +139,8 @@ export function ProfileDashboard({
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
                 Dein Status basiert aktuell auf Vokabeln, Grammatik und
-                Lernroutine. Hören und freies Sprechen werden erst eingerechnet,
-                sobald echte Kompetenztests dafür vorhanden sind.
+                Lernroutine. Die Anzeige beschreibt deinen Stand in diesen
+                App-Übungen und ist kein offizieller GER-Sprachtest.
               </p>
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <span className="flex items-center gap-2">
@@ -181,7 +180,7 @@ export function ProfileDashboard({
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-relaxed text-[#6d6047]">
-              Südost-Unguja wird für Alltag, Hörverstehen, Jugendgebrauch und
+              Südost-Unguja wird für Alltag, Wortgebrauch, Jugendgebrauch und
               Kultur priorisiert. Standard-Swahili bleibt die sichere aktive
               Sprache.
             </p>
@@ -210,7 +209,7 @@ export function ProfileDashboard({
         </Card>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-3">
         <SkillCard
           icon={Sparkles}
           title={`${words.length} aktive Wörter`}
@@ -228,13 +227,6 @@ export function ProfileDashboard({
           title="Lernroutine"
           value={routineScore}
           detail={`${activeDays} von 7 Tagen`}
-        />
-        <SkillCard
-          icon={Ear}
-          title="Hören & Sprechen"
-          value={0}
-          detail="noch nicht geprüft"
-          pending
         />
       </section>
 
@@ -286,7 +278,7 @@ export function ProfileDashboard({
               <LevelStep label="A2" title="Routinen selbstständig bewältigen" />
               <LevelStep
                 label="B1"
-                title="Spontan sprechen und begründen"
+                title="Wortschatz, Texte und Grammatik vertiefen"
                 target
               />
             </div>
@@ -311,12 +303,9 @@ export function ProfileDashboard({
               ready
             />
             <Evidence
-              title="Freies Sprechen"
-              text="Benötigt künftig Aufgaben mit Aufnahme und Bewertung."
-            />
-            <Evidence
-              title="Lokales Hörverstehen"
-              text="Benötigt geprüfte Aufnahmen aus Paje und Michamvi."
+              title="Sätze selbst bilden"
+              text="Wird mit deinen Antworten auf Satzaufgaben geübt."
+              ready
             />
           </CardContent>
         </Card>

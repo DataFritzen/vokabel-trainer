@@ -87,6 +87,36 @@ type LegacySnapshot = Omit<
 };
 
 function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
+  // Eine frühe Fassung der zweiten Woche vergab sw-119 doppelt. Nur diese
+  // Fassung wird einmalig umnummeriert; vorhandene Lernstände bleiben zugeordnet.
+  if (raw.vocabulary.some((word) =>
+    (word.id === 'sw-119' && word.target === 'kitabu') ||
+    (word.id === 'sw-120' && word.target === 'vitabu')
+  )) {
+    const weekTwoUnits = new Set(['a1-things', 'a1-describing', 'a1-time-plan']);
+    const oldWeekTwoIds = new Set(raw.vocabulary.filter((word) => word.learningPackId && weekTwoUnits.has(word.learningPackId)).map((word) => word.id));
+    const shift = (id: string) => {
+      const match = /^sw-(\d{3})$/.exec(id);
+      const number = match ? Number(match[1]) : 0;
+      return number >= 119 && number <= 139 ? `sw-${String(number + 1).padStart(3, '0')}` : id;
+    };
+    const shiftUnambiguous = (id: string) => id !== 'sw-119' && oldWeekTwoIds.has(id) ? shift(id) : id;
+    const shiftExerciseId = (id: string) => id.replace(/^(word-|w2-plural-)(sw-\d{3})(?=-|$)/, (_, prefix: string, wordId: string) => `${prefix}${oldWeekTwoIds.has(wordId) ? shift(wordId) : wordId}`);
+    raw = {
+      ...raw,
+      vocabulary: raw.vocabulary.map((word) => word.learningPackId && weekTwoUnits.has(word.learningPackId) ? {
+        ...word,
+        id: shift(word.id),
+        curriculum: word.curriculum ? { ...word.curriculum, linkedVocabularyId: word.curriculum.linkedVocabularyId ? shift(word.curriculum.linkedVocabularyId) : undefined } : undefined,
+      } : word),
+      deletedVocabularyIds: raw.deletedVocabularyIds?.map((id) => id === 'sw-119' ? id : shift(id)),
+      reviews: raw.reviews.map((review) => ({ ...review, vocabularyId: shiftUnambiguous(review.vocabularyId) })),
+      wordSkillReviews: raw.wordSkillReviews?.map((review) => ({ ...review, vocabularyId: shiftUnambiguous(review.vocabularyId) })),
+      grammarExercises: raw.grammarExercises?.map((exercise) => ({ ...exercise, id: shiftExerciseId(exercise.id), vocabularyId: exercise.vocabularyId ? shiftUnambiguous(exercise.vocabularyId) : undefined })),
+      grammarReviews: raw.grammarReviews?.map((review) => ({ ...review, exerciseId: shiftExerciseId(review.exerciseId) })),
+      activeRound: raw.activeRound ? { ...raw.activeRound, vocabularyIds: raw.activeRound.vocabularyIds.map(shiftUnambiguous) } : undefined,
+    };
+  }
   const seed = createSeedVocabulary();
   const deletedVocabularyIds = raw.deletedVocabularyIds ?? [];
   const deletedIds = new Set(deletedVocabularyIds);

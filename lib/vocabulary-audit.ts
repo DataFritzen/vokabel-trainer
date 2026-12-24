@@ -1,4 +1,5 @@
 import { profileIdForVocabulary, verbProfiles } from '@/lib/grammar-content';
+import { mnemonicSuggestionFor } from '@/lib/mnemonic-content';
 import type { VocabularyItem } from '@/lib/types';
 import { curriculumMetaFor } from '@/lib/vocabulary-curriculum';
 
@@ -294,6 +295,7 @@ export function auditVocabulary(words: VocabularyItem[]): VocabularyItem[] {
             };
     return {
       ...word,
+      mnemonicSuggestion: mnemonicSuggestionFor(word),
       partOfSpeech: word.partOfSpeech ?? inferredPartOfSpeech(word),
       lemma: word.lemma ?? profile?.infinitive,
       verbProfileId: profileId,

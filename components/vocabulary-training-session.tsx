@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { LearningIllustration } from '@/components/learning-illustration';
+import { mnemonicTextFor } from '@/lib/mnemonic-content';
 import { intervalLabel, masteryPercent, ratingLabels } from '@/lib/scheduler';
 import {
   taskCard,
@@ -52,9 +54,7 @@ export function VocabularyTrainingSession({
       (value) =>
         value.includes(normalize(answer)) || normalize(answer).includes(value),
     );
-  const mnemonic =
-    current?.task.word.personalMnemonic ||
-    current?.task.word.mnemonicSuggestion;
+  const mnemonic = mnemonicTextFor(current.task.word);
   const showMnemonic =
     Boolean(mnemonic) &&
     (revealed || masteryPercent(current.task.word.card) < 60);
@@ -142,6 +142,7 @@ export function VocabularyTrainingSession({
               <h2 className="mt-6 max-w-2xl text-center font-heading text-3xl font-bold text-primary sm:text-4xl">
                 {current.task.prompt}
               </h2>
+              {(revealed || masteryPercent(current.task.word.card) < 60) && <div className="mt-5"><LearningIllustration word={current.task.word} /></div>}
               <div className="mt-8 w-full max-w-xl">
                 <Input
                   autoFocus

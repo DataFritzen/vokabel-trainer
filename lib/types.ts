@@ -77,6 +77,9 @@ export type VocabularyItem = {
     you: string;
     we: string;
     negativeI: string;
+    past?: string;
+    perfect?: string;
+    future?: string;
     objectPerspective?: boolean;
   };
   verification?: {
