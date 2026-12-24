@@ -27,7 +27,11 @@ import {
 import { GrammarHub } from '@/components/grammar-hub';
 import { GrammarPractice } from '@/components/grammar-practice';
 import { LearningPath } from '@/components/learning-path';
-import { LearningSession, type Grade } from '@/components/learning-session';
+import {
+  LearningSession,
+  type Grade,
+  type LearningDirection,
+} from '@/components/learning-session';
 import { ProfileDashboard } from '@/components/profile-dashboard';
 import { VocabularyDetail } from '@/components/vocabulary-detail';
 import { VocabularyTrainer } from '@/components/vocabulary-trainer';
@@ -202,6 +206,8 @@ export function SemaApp() {
   const [editing, setEditing] = useState<VocabularyItem | 'new' | null>(null);
   const [selectedWord, setSelectedWord] = useState<VocabularyItem | null>(null);
   const [session, setSession] = useState<SessionState | null>(null);
+  const [learningDirection, setLearningDirection] =
+    useState<LearningDirection>('sw-de');
   const [trainingSession, setTrainingSession] =
     useState<TrainingSessionState | null>(null);
   const [grammarSession, setGrammarSession] = useState<
@@ -914,6 +920,8 @@ export function SemaApp() {
           words={session.words}
           allWords={snapshot.vocabulary}
           onOpenWord={setSelectedWord}
+          direction={learningDirection}
+          onDirectionChange={setLearningDirection}
           roundNumber={snapshot.activeRound?.roundNumber ?? 1}
           onClose={() => setSession(null)}
           onReview={addReview}
