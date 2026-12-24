@@ -9,7 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { getMedia } from '@/lib/db';
 import { LearningIllustration } from '@/components/learning-illustration';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
-import { intervalLabel, masteryPercent, ratingLabels } from '@/lib/scheduler';
+import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
 
 export type Grade = 1 | 2 | 3 | 4;
@@ -223,9 +223,7 @@ export function LearningSession({
       </div>
     );
   const mnemonic = mnemonicTextFor(current.word);
-  const showMnemonic =
-    Boolean(mnemonic) && (revealed || masteryPercent(current.word.card) < 60);
-  const showImage = revealed || masteryPercent(current.word.card) < 60;
+  const showMnemonic = revealed && Boolean(mnemonic);
   const expected = current?.word.translation.split('/')[0].trim() ?? '';
   const roughlyCorrect =
     Boolean(normalize(answer)) &&
@@ -333,7 +331,7 @@ export function LearningSession({
               </div>
             </header>
             <div className="flex flex-1 flex-col items-center justify-center p-5 sm:p-10">
-              {showImage && (current.word.imageMediaId ? <ImageAsset id={current.word.imageMediaId} /> : <LearningIllustration word={current.word} />)}
+              {revealed && (current.word.imageMediaId ? <ImageAsset id={current.word.imageMediaId} /> : <LearningIllustration word={current.word} />)}
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
                 {current.word.category}
               </span>
@@ -347,7 +345,7 @@ export function LearningSession({
                 <Volume2 className="size-4" /> Gerätestimme
               </button>
               <AudioAsset id={current.word.audioMediaId} />
-              <MemoryHelpEditor
+              {revealed && <MemoryHelpEditor
                 key={current.word.id}
                 word={current.word}
                 onSave={onSaveMemoryHelp}
@@ -360,7 +358,7 @@ export function LearningSession({
                     ),
                   )
                 }
-              />
+              />}
               <div className="mt-8 w-full max-w-lg">
                 <label
                   htmlFor="round-answer"

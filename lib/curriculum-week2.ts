@@ -41,6 +41,11 @@ const words: WordSeed[] = [
   { id: 'sw-140', unit: 'a1-time-plan', target: 'Nilikuja jana.', translation: 'Ich kam gestern.', pos: 'verb', verbProfileId: 'kuja', linked: 'sw-136', mnemonic: 'ni-li-kuja: ich + Vergangenheit + kommen.', notes: 'Jana nennt den Tag; -li- im Verb markiert die Vergangenheit.' },
 ];
 
+// Früher als Eselsbrücke gespeicherte Regel- und Bedeutungshinweise.
+export const weekTwoExplanationHints: Record<string, string> = Object.fromEntries(
+  words.map((word) => [word.id, word.mnemonic]),
+);
+
 export const weekTwoVocabulary: Array<Omit<VocabularyItem, 'card' | 'createdAt' | 'updatedAt'>> = words.map((word) => ({
   id: word.id,
   language: 'sw',
@@ -53,8 +58,7 @@ export const weekTwoVocabulary: Array<Omit<VocabularyItem, 'card' | 'createdAt' 
   verbProfileId: word.verbProfileId,
   exampleTarget: word.example?.[0],
   exampleTranslation: word.example?.[1],
-  mnemonicSuggestion: word.mnemonic,
-  notes: word.notes,
+  notes: [word.notes, word.mnemonic].filter(Boolean).join(' '),
   cefrLevel: 'A1',
   learningPackId: word.unit,
   curriculum: { unitId: word.unit, role: 'core', priority: 'now', linkedVocabularyId: word.linked, rationale: word.unit === 'a1-things' ? 'Dinge benennen und die ki-/vi-Mehrzahl sehen.' : word.unit === 'a1-describing' ? 'Eigenschaften mit der Nominalklasse abgleichen.' : 'Ereignisse zeitlich einordnen und passende Verbformen bilden.' },

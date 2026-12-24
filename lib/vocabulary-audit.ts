@@ -1,5 +1,5 @@
 import { profileIdForVocabulary, verbProfiles } from '@/lib/grammar-content';
-import { mnemonicSuggestionFor } from '@/lib/mnemonic-content';
+import { explanationHintFor, mnemonicSuggestionFor } from '@/lib/mnemonic-content';
 import type { VocabularyItem } from '@/lib/types';
 import { curriculumMetaFor } from '@/lib/vocabulary-curriculum';
 
@@ -293,9 +293,14 @@ export function auditVocabulary(words: VocabularyItem[]): VocabularyItem[] {
               status: 'verified',
               note: 'Schreibweise und Bedeutung wurden für den aktuellen Lernkontext geprüft.',
             };
+    const explanation = explanationHintFor(word);
+    const notes = explanation && !word.notes?.includes(explanation)
+      ? [word.notes, explanation].filter(Boolean).join(' ')
+      : word.notes;
     return {
       ...word,
       mnemonicSuggestion: mnemonicSuggestionFor(word),
+      notes,
       partOfSpeech: word.partOfSpeech ?? inferredPartOfSpeech(word),
       lemma: word.lemma ?? profile?.infinitive,
       verbProfileId: profileId,

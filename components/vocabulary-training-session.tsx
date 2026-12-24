@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { LearningIllustration } from '@/components/learning-illustration';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
-import { intervalLabel, masteryPercent, ratingLabels } from '@/lib/scheduler';
+import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import {
   taskCard,
   type VocabularyTrainingTask,
@@ -55,9 +55,7 @@ export function VocabularyTrainingSession({
         value.includes(normalize(answer)) || normalize(answer).includes(value),
     );
   const mnemonic = mnemonicTextFor(current.task.word);
-  const showMnemonic =
-    Boolean(mnemonic) &&
-    (revealed || masteryPercent(current.task.word.card) < 60);
+  const showMnemonic = revealed && Boolean(mnemonic);
 
   const rate = (grade: Grade) => {
     onReview(current.task, grade);
@@ -137,12 +135,12 @@ export function VocabularyTrainingSession({
             </header>
             <div className="flex flex-1 flex-col items-center justify-center p-5 sm:p-10">
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
-                {current.task.word.target} · {current.task.label}
+                {revealed ? `${current.task.word.target} · ` : ''}{current.task.label}
               </span>
               <h2 className="mt-6 max-w-2xl text-center font-heading text-3xl font-bold text-primary sm:text-4xl">
                 {current.task.prompt}
               </h2>
-              {(revealed || masteryPercent(current.task.word.card) < 60) && <div className="mt-5"><LearningIllustration word={current.task.word} /></div>}
+              {revealed && <div className="mt-5"><LearningIllustration word={current.task.word} /></div>}
               <div className="mt-8 w-full max-w-xl">
                 <Input
                   autoFocus
