@@ -54,7 +54,7 @@ export function CoursePicker({
           >
             <span className="flex-1">
               <strong className="block text-lg">Ninajifunza Kijerumani</strong>
-              <span className="text-sm text-muted-foreground">Maelezo kwa Kiswahili · Einstieg mit zwei Einheiten</span>
+              <span className="text-sm text-muted-foreground">Maelezo kwa Kiswahili · Wiki mbili za kwanza</span>
             </span>
             <ArrowRight className="size-5 text-primary" />
           </button>

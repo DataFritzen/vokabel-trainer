@@ -6,7 +6,7 @@ import { learningPacks } from '@/lib/curriculum';
 import { ensureVocabularySkillCards } from '@/lib/vocabulary-training';
 import type { AppSnapshot, BackupFile } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
-import { createGermanVocabulary } from '@/lib/german-course';
+import { createGermanGrammarExercises, createGermanVocabulary } from '@/lib/german-course';
 
 const DB_NAME = 'sema-7';
 const DB_VERSION = 1;
@@ -54,7 +54,7 @@ export function createInitialSnapshot(): AppSnapshot {
     startedLearningPackIds: [],
     reviews: [],
     wordSkillReviews: [],
-    grammarExercises: createGrammarExercises(vocabulary),
+    grammarExercises: [...createGrammarExercises(vocabulary), ...createGermanGrammarExercises()],
     grammarReviews: [],
     settings: {
       activeLanguage: 'sw',
@@ -159,13 +159,14 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
       ...word,
       learningStatus:
         raw.version < 4 &&
+        word.language === 'sw' &&
         word.learningPackId &&
         !startedIds.has(word.learningPackId)
           ? 'planned'
           : word.learningStatus,
     }),
   );
-  const generated = createGrammarExercises(vocabulary);
+  const generated = [...createGrammarExercises(vocabulary), ...createGermanGrammarExercises()];
   const storedById = new Map(
     (raw.grammarExercises ?? []).map((exercise) => [exercise.id, exercise]),
   );

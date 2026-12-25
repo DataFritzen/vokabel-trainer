@@ -1,27 +1,27 @@
 'use client';
 
-import { useState, type Dispatch, type SetStateAction } from 'react';
-import { ArrowRight, BookOpen, Check, Languages, Volume2, X } from 'lucide-react';
+import { Fragment, useState, type Dispatch, type SetStateAction } from 'react';
+import { ArrowRight, BookOpen, BookOpenCheck, Check, Languages, Volume2, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { GermanGrammarPractice } from '@/components/german-grammar-practice';
 import { germanPacks } from '@/lib/german-course';
 import { isDue, schedule } from '@/lib/scheduler';
-import type { AppSnapshot, VocabularyItem } from '@/lib/types';
+import type { AppSnapshot, GrammarExercise, VocabularyItem } from '@/lib/types';
 
 type Grade = 1 | 2 | 3 | 4;
-type CourseSession = { ids: string[]; nonce: number; roundNumber: number };
+type CourseSession = { ids: string[]; nonce: number; roundNumber: number; packId?: string };
+type GrammarSession = { ids: string[]; nonce: number };
 
-function dayKey() {
-  const now = new Date();
+function dayKey(now = new Date()) {
   const pad = (part: number) => String(part).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function normalize(value: string) {
   return value
-    .toLocaleLowerCase('de-DE')
     .replace(/[.,!?…„“"'()]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -46,8 +46,10 @@ export function GermanCourse({
   onChooseCourse: () => void;
 }) {
   const [session, setSession] = useState<CourseSession | null>(null);
+  const [grammarSession, setGrammarSession] = useState<GrammarSession | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
   const words = snapshot.vocabulary.filter((word) => word.language === 'de');
+  const grammarExercises = snapshot.grammarExercises.filter((exercise) => exercise.id.startsWith('de-grammar-'));
   const active = words.filter((word) => word.learningStatus === 'active');
   const card = words.find((word) => word.id === cardId);
   const due = active.filter((word) => isDue(word.card)).length;
@@ -70,7 +72,14 @@ export function GermanCourse({
       startedLearningPackIds: [...new Set([...current.startedLearningPackIds, pack.id])],
       germanRound: { dayKey: today, language: 'de', vocabularyIds: ids, roundNumber },
     }));
-    setSession({ ids, nonce: (session?.nonce ?? 0) + 1, roundNumber });
+    setSession({ ids, nonce: (session?.nonce ?? 0) + 1, roundNumber, packId: pack.id });
+  };
+
+  const startGrammar = (packId: string) => {
+    const ids = grammarExercises.filter((exercise) => exercise.lessonId === packId).map((exercise) => exercise.id);
+    if (!ids.length) return;
+    setSession(null);
+    setGrammarSession({ ids, nonce: (grammarSession?.nonce ?? 0) + 1 });
   };
 
   const startDaily = () => {
@@ -121,6 +130,29 @@ export function GermanCourse({
     });
   };
 
+  const reviewGrammar = (exercise: GrammarExercise, grade: Grade) => {
+    onChange((current) => {
+      if (!current) return current;
+      const now = new Date();
+      const firstToday = !current.grammarReviews.some((entry) =>
+        entry.exerciseId === exercise.id && dayKey(new Date(entry.reviewedAt)) === dayKey(now),
+      );
+      return {
+        ...current,
+        grammarExercises: current.grammarExercises.map((item) => item.id === exercise.id
+          ? { ...item, card: firstToday ? schedule(item.card, grade, now) : item.card }
+          : item,
+        ),
+        grammarReviews: [...current.grammarReviews, {
+          id: crypto.randomUUID(),
+          exerciseId: exercise.id,
+          rating: grade,
+          reviewedAt: now.toISOString(),
+        }],
+      };
+    });
+  };
+
   return (
     <main className="min-h-screen bg-background px-4 py-6 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
@@ -152,23 +184,37 @@ export function GermanCourse({
 
         <section className="mt-9">
           <h2 className="font-heading text-2xl font-bold">Njia ya kujifunza</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Vitengo vya mwanzo vya kiwango A1.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Wiki mbili za kwanza · vitengo kumi vya kiwango A1.</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {germanPacks.map((pack, index) => {
               const packWords = pack.vocabularyIds
                 .map((id) => words.find((word) => word.id === id))
                 .filter((word): word is VocabularyItem => Boolean(word));
               const practiced = packWords.filter((word) => word.card.reps > 0).length;
+              const unitGrammar = grammarExercises.filter((exercise) => exercise.lessonId === pack.id);
+              const grammarPracticed = unitGrammar.filter((exercise) => exercise.card.reps > 0).length;
               return (
-                <article key={pack.id} className="rounded-2xl border bg-card p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">Kitengo {index + 1} · A1</p>
+                <Fragment key={pack.id}>
+                {(index === 0 || germanPacks[index - 1].week !== pack.week) && (
+                  <h3 className="mt-4 font-heading text-2xl font-bold md:col-span-2">Wiki {pack.week}</h3>
+                )}
+                <article className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">Wiki {pack.week} · Kitengo {index % 5 + 1} · A1</p>
                   <h3 className="mt-2 font-heading text-xl font-bold">{pack.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{pack.goal}</p>
+                  <details className="mt-4 rounded-xl border bg-muted/40 p-3 text-sm">
+                    <summary className="cursor-pointer font-semibold text-primary">Sheria ya sarufi</summary>
+                    <p className="mt-2 leading-relaxed text-muted-foreground">{pack.grammarRuleSw}</p>
+                  </details>
                   <p className="mt-5 text-xs">{practiced}/{packWords.length} umeanza</p>
                   <Progress className="mt-2" value={packWords.length ? practiced / packWords.length * 100 : 0} />
                   <Button className="mt-4 w-full rounded-xl" onClick={() => startPack(pack)}>
                     {practiced ? 'Rudia kitengo' : 'Anza kitengo'} <ArrowRight />
                   </Button>
+                  <Button variant="outline" className="mt-2 w-full rounded-xl" disabled={practiced < packWords.length || !unitGrammar.length} onClick={() => startGrammar(pack.id)}>
+                    <BookOpenCheck /> Sarufi ({grammarPracticed}/{unitGrammar.length})
+                  </Button>
+                  {practiced < packWords.length && <p className="mt-2 text-xs text-muted-foreground">Sarufi hufunguliwa baada ya kujifunza kadi saba.</p>}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {packWords.map((word) => (
                       <button key={word.id} type="button" className="rounded-lg border px-2 py-1 text-xs hover:bg-primary/5" onClick={() => setCardId(word.id)}>
@@ -177,6 +223,7 @@ export function GermanCourse({
                     ))}
                   </div>
                 </article>
+                </Fragment>
               );
             })}
           </div>
@@ -190,20 +237,33 @@ export function GermanCourse({
           roundNumber={session.roundNumber}
           onReview={review}
           onCard={(word) => setCardId(word.id)}
+          onGrammar={session.packId ? () => startGrammar(session.packId!) : undefined}
           onRepeat={() => setSession({ ...session, nonce: session.nonce + 1 })}
           onClose={() => setSession(null)}
         />
       )}
-      {card && <GermanCard word={card} onClose={() => setCardId(null)} />}
+      {grammarSession && (
+        <GermanGrammarPractice
+          key={grammarSession.nonce}
+          exercises={grammarSession.ids.map((id) => grammarExercises.find((exercise) => exercise.id === id)).filter((exercise): exercise is GrammarExercise => Boolean(exercise))}
+          words={words}
+          onReview={reviewGrammar}
+          onCard={(word) => setCardId(word.id)}
+          onRepeat={() => setGrammarSession({ ...grammarSession, nonce: grammarSession.nonce + 1 })}
+          onClose={() => setGrammarSession(null)}
+        />
+      )}
+      {card && <GermanCard word={card} words={words} onCard={(word) => setCardId(word.id)} onClose={() => setCardId(null)} />}
     </main>
   );
 }
 
-function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClose }: {
+function GermanPractice({ words, roundNumber, onReview, onCard, onGrammar, onRepeat, onClose }: {
   words: VocabularyItem[];
   roundNumber: number;
   onReview: (word: VocabularyItem, grade: Grade) => void;
   onCard: (word: VocabularyItem) => void;
+  onGrammar?: () => void;
   onRepeat: () => void;
   onClose: () => void;
 }) {
@@ -215,6 +275,7 @@ function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClos
   const current = queue[index];
   if (!current) return null;
   const correct = normalize(answer) === normalize(current.word.target);
+  const casingOnly = !correct && normalize(answer).toLocaleLowerCase('de-DE') === normalize(current.word.target).toLocaleLowerCase('de-DE');
   const rate = (grade: Grade) => {
     onReview(current.word, grade);
     let nextQueue = queue;
@@ -233,6 +294,7 @@ function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClos
             <Check className="mx-auto size-10 text-primary" />
             <h2 className="mt-3 font-heading text-2xl font-bold">Hongera! Umemaliza.</h2>
             <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+              {onGrammar && <Button onClick={onGrammar}><BookOpenCheck /> Fanya sarufi</Button>}
               <Button onClick={onRepeat}>Rudia kadi hizi</Button>
               <Button variant="outline" onClick={onClose}>Rudi kwenye kozi</Button>
             </div>
@@ -260,6 +322,7 @@ function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClos
                   <div className={`rounded-2xl p-5 ${correct ? 'bg-[#e4f4ec]' : 'bg-muted'}`}>
                     <p className="text-xs font-semibold uppercase text-muted-foreground">Jibu sahihi</p>
                     <strong className="mt-1 block text-2xl">{current.word.target}</strong>
+                    {casingOnly && <p className="mt-2 text-xs">Maneno ni sahihi; angalia herufi kubwa na ndogo.</p>}
                     {current.word.exampleTarget && <p className="mt-3 text-sm">{current.word.exampleTarget}<br /><span className="text-muted-foreground">{current.word.exampleTranslation}</span></p>}
                   </div>
                   <Button variant="outline" className="mt-3 rounded-xl" onClick={() => speakGerman(current.word.target)}><Volume2 /> Sikiliza Kijerumani</Button>
@@ -281,7 +344,13 @@ function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClos
   );
 }
 
-function GermanCard({ word, onClose }: { word: VocabularyItem; onClose: () => void }) {
+function GermanCard({ word, words, onCard, onClose }: { word: VocabularyItem; words: VocabularyItem[]; onCard: (word: VocabularyItem) => void; onClose: () => void }) {
+  const related = words.filter((other) =>
+    other.id !== word.id && (
+      other.learningPackId === word.learningPackId ||
+      (Boolean(word.german?.infinitive) && other.german?.infinitive === word.german?.infinitive)
+    ),
+  );
   return (
     <dialog open aria-modal="true" className="fixed inset-0 z-[110] m-0 grid h-full max-h-none w-full max-w-none place-items-center border-0 bg-[#082b28]/75 p-3">
       <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-card p-6 text-foreground shadow-2xl">
@@ -291,11 +360,12 @@ function GermanCard({ word, onClose }: { word: VocabularyItem; onClose: () => vo
         </div>
         <Button variant="outline" className="mt-5 rounded-xl" onClick={() => speakGerman(word.target)}><Volume2 /> Sikiliza matamshi</Button>
         {word.exampleTarget && <div className="mt-5 rounded-2xl bg-muted p-4"><strong>{word.exampleTarget}</strong><p className="mt-1 text-sm text-muted-foreground">{word.exampleTranslation}</p></div>}
-        {word.german?.article && <p className="mt-5 text-sm"><strong>Artikel:</strong> {word.german.article}</p>}
+        {word.german?.article && <p className="mt-5 text-sm"><strong>Artikeli:</strong> {word.german.article}</p>}
         {word.german?.plural && <p className="mt-2 text-sm"><strong>Wingi:</strong> {word.german.plural}</p>}
-        {word.german?.infinitive && <p className="mt-5 text-sm"><strong>Infinitiv:</strong> {word.german.infinitive}</p>}
+        {word.german?.infinitive && <p className="mt-5 text-sm"><strong>Umbo la msingi:</strong> {word.german.infinitive}</p>}
         {word.german?.forms && <div className="mt-3 grid grid-cols-2 gap-2">{word.german.forms.map((form) => <span key={form} className="rounded-xl border p-3 text-sm">{form}</span>)}</div>}
         {word.german?.noteSw && <div className="mt-5 rounded-2xl border border-[#ead4a4] bg-[#fff8e8] p-4 text-sm"><strong>Maelezo</strong><p className="mt-1">{word.german.noteSw}</p></div>}
+        {related.length > 0 && <div className="mt-5"><strong className="text-sm">Kadi nyingine za kitengo hiki</strong><div className="mt-2 flex flex-wrap gap-2">{related.map((other) => <button key={other.id} className="rounded-lg border px-3 py-2 text-sm hover:bg-primary/5" onClick={() => onCard(other)}>{other.target}</button>)}</div></div>}
       </div>
     </dialog>
   );
