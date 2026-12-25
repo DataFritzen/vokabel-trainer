@@ -976,6 +976,8 @@ export function SemaApp() {
       {grammarSession && grammarSession.length > 0 && (
         <GrammarPractice
           exercises={grammarSession}
+          words={snapshot.vocabulary}
+          onOpenWord={setSelectedWord}
           onClose={() => setGrammarSession(null)}
           onReview={addGrammarReview}
         />

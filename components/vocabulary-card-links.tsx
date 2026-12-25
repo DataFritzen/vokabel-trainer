@@ -25,7 +25,10 @@ export function VocabularyCardLinks({
         className="rounded-xl"
         onClick={() => onOpenWord(word)}
       >
-        <BookOpen /> Wortkarte ansehen
+        <BookOpen />
+        {word.verbProfileId || word.grammarForms
+          ? 'Verbkarte mit Formen ansehen'
+          : 'Wortkarte ansehen'}
       </Button>
       {related.length > 0 && (
         <details className="mt-2 rounded-xl border p-3 text-left text-sm">
