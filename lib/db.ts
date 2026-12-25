@@ -6,6 +6,7 @@ import { learningPacks } from '@/lib/curriculum';
 import { ensureVocabularySkillCards } from '@/lib/vocabulary-training';
 import type { AppSnapshot, BackupFile } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
+import { createGermanVocabulary } from '@/lib/german-course';
 
 const DB_NAME = 'sema-7';
 const DB_VERSION = 1;
@@ -40,14 +41,14 @@ export function createInitialSnapshot(): AppSnapshot {
         ...(pack.supportingVocabularyIds ?? []),
       ]),
   );
-  const vocabulary = createSeedVocabulary().map((word) =>
+  const vocabulary = [...createSeedVocabulary(), ...createGermanVocabulary()].map((word) =>
     ensureVocabularySkillCards({
       ...word,
       learningStatus: plannedIds.has(word.id) ? 'planned' : word.learningStatus,
     }),
   );
   return {
-    version: 4,
+    version: 5,
     vocabulary,
     deletedVocabularyIds: [],
     startedLearningPackIds: [],
@@ -57,6 +58,7 @@ export function createInitialSnapshot(): AppSnapshot {
     grammarReviews: [],
     settings: {
       activeLanguage: 'sw',
+      courseChosen: false,
       dailyGoal: 7,
       targetDate: '2026-12-01',
       targetLevel: 'B1',
@@ -78,7 +80,7 @@ type LegacySnapshot = Omit<
   | 'startedLearningPackIds'
   | 'wordSkillReviews'
 > & {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   grammarExercises?: AppSnapshot['grammarExercises'];
   grammarReviews?: AppSnapshot['grammarReviews'];
   deletedVocabularyIds?: string[];
@@ -117,7 +119,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
       activeRound: raw.activeRound ? { ...raw.activeRound, vocabularyIds: raw.activeRound.vocabularyIds.map(shiftUnambiguous) } : undefined,
     };
   }
-  const seed = createSeedVocabulary();
+  const seed = [...createSeedVocabulary(), ...createGermanVocabulary()];
   const deletedVocabularyIds = raw.deletedVocabularyIds ?? [];
   const deletedIds = new Set(deletedVocabularyIds);
   const existingIds = new Set(raw.vocabulary.map((word) => word.id));
@@ -173,7 +175,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
   });
   return {
     ...raw,
-    version: 4,
+    version: 5,
     vocabulary,
     deletedVocabularyIds,
     startedLearningPackIds,
@@ -182,6 +184,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
     grammarReviews: raw.grammarReviews ?? [],
     settings: {
       ...raw.settings,
+      courseChosen: raw.settings.courseChosen ?? true,
       targetLevel: raw.settings.targetLevel ?? 'B1',
       regionalFocus: raw.settings.regionalFocus ?? 'paje-michamvi',
       regionalTrackEnabled: raw.settings.regionalTrackEnabled ?? true,
@@ -273,7 +276,7 @@ export async function createBackup(snapshot: AppSnapshot): Promise<BackupFile> {
 
 export async function restoreBackup(backup: BackupFile) {
   const raw = backup.snapshot as unknown as LegacySnapshot;
-  if (backup.app !== 'sema-7' || !raw || ![1, 2, 3, 4].includes(raw.version))
+  if (backup.app !== 'sema-7' || !raw || ![1, 2, 3, 4, 5].includes(raw.version))
     throw new Error('Diese Datei ist kein gültiges Sema-7-Backup.');
   const migrated = migrateSnapshot(raw);
   const db = await openDb();

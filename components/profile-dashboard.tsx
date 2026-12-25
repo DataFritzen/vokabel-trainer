@@ -84,6 +84,7 @@ export function ProfileDashboard({
   );
   const activeDays = new Set(
     snapshot.reviews
+      .filter((review) => activeIds.has(review.vocabularyId))
       .map((review) => dayKey(new Date(review.reviewedAt)))
       .filter((key) => recentKeys.has(key)),
   ).size;

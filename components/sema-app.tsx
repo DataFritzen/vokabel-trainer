@@ -26,12 +26,10 @@ import {
 
 import { GrammarHub } from '@/components/grammar-hub';
 import { GrammarPractice } from '@/components/grammar-practice';
+import { CoursePicker } from '@/components/course-picker';
+import { GermanCourse } from '@/components/german-course';
 import { LearningPath } from '@/components/learning-path';
-import {
-  LearningSession,
-  type Grade,
-  type LearningDirection,
-} from '@/components/learning-session';
+import { LearningSession, type Grade } from '@/components/learning-session';
 import { ProfileDashboard } from '@/components/profile-dashboard';
 import { VocabularyDetail } from '@/components/vocabulary-detail';
 import { VocabularyTrainer } from '@/components/vocabulary-trainer';
@@ -206,8 +204,7 @@ export function SemaApp() {
   const [editing, setEditing] = useState<VocabularyItem | 'new' | null>(null);
   const [selectedWord, setSelectedWord] = useState<VocabularyItem | null>(null);
   const [session, setSession] = useState<SessionState | null>(null);
-  const [learningDirection, setLearningDirection] =
-    useState<LearningDirection>('sw-de');
+  const [showCoursePicker, setShowCoursePicker] = useState(false);
   const [trainingSession, setTrainingSession] =
     useState<TrainingSessionState | null>(null);
   const [grammarSession, setGrammarSession] = useState<
@@ -239,6 +236,9 @@ export function SemaApp() {
     const timer = setTimeout(() => setToast(''), 3200);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    document.documentElement.lang = snapshot?.settings.activeLanguage === 'de' ? 'sw' : 'de';
+  }, [snapshot?.settings.activeLanguage]);
 
   if (!snapshot)
     return (
@@ -252,6 +252,43 @@ export function SemaApp() {
           </p>
         </div>
       </main>
+    );
+
+  const selectCourse = (language: 'sw' | 'de') => {
+    setSnapshot((current) => current && ({
+      ...current,
+      settings: { ...current.settings, activeLanguage: language, courseChosen: true },
+    }));
+    setSession(null);
+    setTrainingSession(null);
+    setGrammarSession(null);
+    setSelectedWord(null);
+    setView('today');
+    setShowCoursePicker(false);
+  };
+  const coursePicker = (showCoursePicker || !snapshot.settings.courseChosen) && (
+    <CoursePicker
+      onSelect={selectCourse}
+      onClose={() => setShowCoursePicker(false)}
+      canClose={Boolean(snapshot.settings.courseChosen)}
+    />
+  );
+
+  if (snapshot.settings.activeLanguage === 'de')
+    return (
+      <>
+        <GermanCourse
+          snapshot={snapshot}
+          onChange={setSnapshot}
+          onChooseCourse={() => setShowCoursePicker(true)}
+        />
+        {toast && (
+          <output className="fixed bottom-6 left-1/2 z-[120] -translate-x-1/2 rounded-xl bg-[#123f3a] px-4 py-3 text-sm text-white shadow-xl">
+            {toast === 'Speichern fehlgeschlagen.' ? 'Hifadhi imeshindikana.' : toast}
+          </output>
+        )}
+        {coursePicker}
+      </>
     );
 
   const languageWords = snapshot.vocabulary.filter(
@@ -293,7 +330,7 @@ export function SemaApp() {
   const learned = words.filter((word) => learningStage(word) === 'safe').length;
   const todayKey = localDayKey();
   const todayCount = snapshot.reviews.filter(
-    (review) => reviewDayKey(review) === todayKey,
+    (review) => reviewDayKey(review) === todayKey && activeWordIds.has(review.vocabularyId),
   ).length;
 
   const openCurrentRound = () => {
@@ -748,14 +785,15 @@ export function SemaApp() {
               onClick={() => setView('settings')}
             />
           </nav>
-          <div className="mt-auto rounded-2xl border border-primary/15 bg-primary/6 p-4">
-            <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-              <Languages className="size-4 text-primary" /> Nächste Sprache
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Spanisch ist im Datenmodell bereits vorbereitet.
-            </p>
-          </div>
+          <button
+            className="mt-auto rounded-2xl border border-primary/15 bg-primary/6 p-4 text-left hover:bg-primary/10"
+            onClick={() => setShowCoursePicker(true)}
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <Languages className="size-4 text-primary" /> Sprache wählen
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">Swahili oder Deutsch lernen</span>
+          </button>
         </aside>
         <section className="px-4 pb-28 pt-5 sm:px-8 lg:px-12 lg:pb-12 lg:pt-8">
           <header className="mx-auto flex max-w-6xl items-center justify-between">
@@ -779,14 +817,19 @@ export function SemaApp() {
                             : 'Einstellungen'}
               </h1>
             </div>
-            <Button
-              variant="outline"
-              className="rounded-xl"
-              onClick={() => setEditing('new')}
-            >
-              <Plus />
-              <span className="hidden sm:inline">Wort hinzufügen</span>
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" className="rounded-xl" onClick={() => setShowCoursePicker(true)}>
+                <Languages /> <span className="hidden sm:inline">Kurs wählen</span>
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => setEditing('new')}
+              >
+                <Plus />
+                <span className="hidden sm:inline">Wort hinzufügen</span>
+              </Button>
+            </div>
           </header>
           {view === 'today' && (
             <Today
@@ -920,8 +963,6 @@ export function SemaApp() {
           words={session.words}
           allWords={snapshot.vocabulary}
           onOpenWord={setSelectedWord}
-          direction={learningDirection}
-          onDirectionChange={setLearningDirection}
           roundNumber={snapshot.activeRound?.roundNumber ?? 1}
           onClose={() => setSession(null)}
           onReview={addReview}
@@ -1016,6 +1057,7 @@ export function SemaApp() {
           {toast}
         </output>
       )}
+      {coursePicker}
     </main>
   );
 }

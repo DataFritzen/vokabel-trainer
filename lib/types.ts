@@ -1,4 +1,4 @@
-export type LanguageCode = 'sw' | 'es';
+export type LanguageCode = 'sw' | 'de' | 'es';
 export type WordSkillArea = 'meaning' | 'forms' | 'sentences';
 export type VerbFormKey =
   | 'present'
@@ -81,6 +81,13 @@ export type VocabularyItem = {
     perfect?: string;
     future?: string;
     objectPerspective?: boolean;
+  };
+  german?: {
+    article?: 'der' | 'die' | 'das';
+    plural?: string;
+    infinitive?: string;
+    forms?: string[];
+    noteSw?: string;
   };
   verification?: {
     status: 'verified' | 'corrected' | 'nuance';
@@ -170,6 +177,7 @@ export type ActiveRound = {
 
 export type AppSettings = {
   activeLanguage: LanguageCode;
+  courseChosen?: boolean;
   dailyGoal: number;
   targetDate: string;
   targetLevel: 'B1';
@@ -181,7 +189,7 @@ export type AppSettings = {
 };
 
 export type AppSnapshot = {
-  version: 4;
+  version: 5;
   vocabulary: VocabularyItem[];
   deletedVocabularyIds: string[];
   startedLearningPackIds: string[];
@@ -191,6 +199,7 @@ export type AppSnapshot = {
   grammarReviews: GrammarReviewEntry[];
   settings: AppSettings;
   activeRound?: ActiveRound;
+  germanRound?: ActiveRound;
 };
 
 export type BackupFile = {

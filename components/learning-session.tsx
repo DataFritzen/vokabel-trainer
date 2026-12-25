@@ -6,7 +6,6 @@ import { Check, ImagePlus, Lightbulb, Save, Volume2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { Switch } from '@/components/ui/switch';
 import { getMedia } from '@/lib/db';
 import { LearningIllustration } from '@/components/learning-illustration';
 import { VocabularyCardLinks } from '@/components/vocabulary-card-links';
@@ -15,7 +14,6 @@ import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import type { VocabularyItem } from '@/lib/types';
 
 export type Grade = 1 | 2 | 3 | 4;
-export type LearningDirection = 'sw-de' | 'de-sw';
 type MemoryHelpValues = { personalMnemonic?: string; image?: File };
 
 function AudioAsset({ id }: { id?: string }) {
@@ -191,8 +189,6 @@ export function LearningSession({
   onNewRound,
   nextStep,
   onOpenWord,
-  direction,
-  onDirectionChange,
 }: {
   words: VocabularyItem[];
   allWords: VocabularyItem[];
@@ -207,8 +203,6 @@ export function LearningSession({
   onNewRound: () => void;
   nextStep?: { label: string; onStart: () => void };
   onOpenWord: (word: VocabularyItem) => void;
-  direction: LearningDirection;
-  onDirectionChange: (direction: LearningDirection) => void;
 }) {
   const [queue, setQueue] = useState(words.map((word) => ({ word, tries: 0 })));
   const [index, setIndex] = useState(0);
@@ -235,19 +229,12 @@ export function LearningSession({
     );
   const mnemonic = mnemonicTextFor(current.word);
   const showMnemonic = revealed && Boolean(mnemonic);
-  const solution =
-    direction === 'sw-de' ? current.word.translation : current.word.target;
+  const solution = current.word.translation;
   const expected = solution.split('/')[0].trim();
   const roughlyCorrect =
     Boolean(normalize(answer)) &&
     (normalize(solution).includes(normalize(answer)) ||
       normalize(answer).includes(normalize(expected)));
-
-  const changeDirection = (next: LearningDirection) => {
-    onDirectionChange(next);
-    setAnswer('');
-    setRevealed(false);
-  };
 
   const speak = () => {
     if (!current || !('speechSynthesis' in window)) return;
@@ -349,45 +336,21 @@ export function LearningSession({
                 <Progress value={(doneIds.length / words.length) * 100} />
               </div>
             </header>
-            <div className="flex items-center justify-center gap-3 border-b px-4 py-3 text-sm">
-              <span
-                className={direction === 'sw-de' ? 'font-semibold text-primary' : 'text-muted-foreground'}
-              >
-                Swahili → Deutsch
-              </span>
-              <Switch
-                id="learning-direction"
-                aria-label="Lernrichtung Deutsch nach Swahili"
-                checked={direction === 'de-sw'}
-                onCheckedChange={(checked) =>
-                  changeDirection(checked ? 'de-sw' : 'sw-de')
-                }
-              />
-              <span
-                className={direction === 'de-sw' ? 'font-semibold text-primary' : 'text-muted-foreground'}
-              >
-                Deutsch → Swahili
-              </span>
-            </div>
             <div className="flex flex-1 flex-col items-center justify-center p-5 sm:p-10">
               {revealed && (current.word.imageMediaId ? <ImageAsset id={current.word.imageMediaId} /> : <LearningIllustration word={current.word} />)}
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
                 {current.word.category}
               </span>
               <h2 className="mt-5 text-center font-heading text-4xl font-bold text-primary sm:text-5xl">
-                {direction === 'sw-de' ? current.word.target : current.word.translation}
+                {current.word.target}
               </h2>
-              {(direction === 'sw-de' || revealed) && (
-                <>
-                  <button
-                    onClick={speak}
-                    className="mt-4 flex items-center gap-2 rounded-full border px-4 py-2 text-sm hover:bg-muted"
-                  >
-                    <Volume2 className="size-4" /> Gerätestimme
-                  </button>
-                  <AudioAsset id={current.word.audioMediaId} />
-                </>
-              )}
+              <button
+                onClick={speak}
+                className="mt-4 flex items-center gap-2 rounded-full border px-4 py-2 text-sm hover:bg-muted"
+              >
+                <Volume2 className="size-4" /> Gerätestimme
+              </button>
+              <AudioAsset id={current.word.audioMediaId} />
               <VocabularyCardLinks
                 word={current.word}
                 words={allWords}
@@ -412,9 +375,7 @@ export function LearningSession({
                   htmlFor="round-answer"
                   className="mb-2 block text-center text-xs font-medium uppercase tracking-wider text-muted-foreground"
                 >
-                  {direction === 'sw-de'
-                    ? 'Was bedeutet das?'
-                    : 'Wie heißt das auf Swahili?'}
+                  Was bedeutet das?
                 </label>
                 <Input
                   id="round-answer"
@@ -425,11 +386,7 @@ export function LearningSession({
                     if (event.key === 'Enter') setRevealed(true);
                   }}
                   className="h-12 rounded-xl text-center text-base"
-                  placeholder={
-                    direction === 'sw-de'
-                      ? 'Deine deutsche Antwort …'
-                      : 'Deine Swahili-Antwort …'
-                  }
+                  placeholder="Deine deutsche Antwort …"
                 />
                 {!revealed ? (
                   <Button
