@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Lightbulb, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 import type { Grade } from '@/components/learning-session';
 import { Button } from '@/components/ui/button';
@@ -53,8 +53,8 @@ export function GrammarPractice({ exercises, words, onOpenWord, onClose, onRevie
             <VocabularyCardLinks word={linkedWord} words={words} onOpenWord={onOpenWord} />
           )}
           <div className="mt-7"><Input autoFocus className="h-12 rounded-xl text-base" placeholder="Deine Antwort auf Swahili …" value={answer} onChange={(event) => setAnswer(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') setRevealed(true); }} />
-            {!revealed ? <><div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><Lightbulb className="size-4" />{current.exercise.hint ?? 'Achte auf Subjekt- und Zeitmarker.'}</div><Button className="mt-4 w-full rounded-xl" onClick={() => setRevealed(true)}>Prüfen</Button></> : <div className="mt-4">
-              <div className={`rounded-2xl p-5 ${correct ? 'bg-[#e4f4ec]' : 'bg-[#fff3df]'}`}><p className="text-xs font-semibold uppercase tracking-wider">{correct ? 'Richtig' : 'Modelllösung'}</p><strong className="mt-1 block text-2xl">{current.exercise.answer}</strong><p className="mt-3 text-sm text-muted-foreground">{current.exercise.explanation}</p></div>
+            {!revealed ? <Button className="mt-4 w-full rounded-xl" onClick={() => setRevealed(true)}>Prüfen</Button> : <div className="mt-4">
+              <div className={`rounded-2xl p-5 ${correct ? 'bg-[#e4f4ec]' : 'bg-[#fff3df]'}`}><p className="text-xs font-semibold uppercase tracking-wider">{correct ? 'Richtig' : 'Modelllösung'}</p><strong className="mt-1 block text-2xl">{current.exercise.answer}</strong><p className="mt-3 text-sm text-muted-foreground">{current.exercise.explanation}</p>{current.exercise.hint && <p className="mt-2 text-xs text-muted-foreground">Merksatz: {current.exercise.hint}</p>}</div>
               <p className="mt-4 text-center text-xs text-muted-foreground">Bewerte, wie sicher du die Form selbst bilden konntest.</p>
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{([1, 2, 3, 4] as Grade[]).map((grade) => <Button key={grade} variant={grade === 3 ? 'default' : 'outline'} className="h-auto flex-col gap-0 rounded-xl py-2" onClick={() => rate(grade)}><span>{ratingLabels[grade].label}</span><span className="text-[10px] font-normal opacity-65">{intervalLabel(current.exercise.card, grade)}</span></Button>)}</div>
             </div>}

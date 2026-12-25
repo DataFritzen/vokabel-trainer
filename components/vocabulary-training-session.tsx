@@ -163,11 +163,6 @@ export function VocabularyTrainingSession({
                   className="h-12 rounded-xl text-center"
                   placeholder="Deine Antwort …"
                 />
-                {current.task.hint && !revealed && (
-                  <p className="mt-2 text-center text-xs text-muted-foreground">
-                    Hinweis: {current.task.hint}
-                  </p>
-                )}
                 {!revealed ? (
                   <Button
                     className="mt-3 h-11 w-full rounded-xl"
@@ -189,6 +184,11 @@ export function VocabularyTrainingSession({
                       <p className="mt-2 text-sm text-muted-foreground">
                         {current.task.explanation}
                       </p>
+                      {current.task.hint && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Formhinweis: {current.task.hint}
+                        </p>
+                      )}
                     </div>
                     <details className="mt-3 rounded-xl border p-3 text-sm">
                       <summary className="cursor-pointer font-semibold text-primary">

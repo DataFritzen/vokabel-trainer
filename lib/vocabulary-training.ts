@@ -163,7 +163,7 @@ function sentenceTask(word: VocabularyItem): VocabularyTrainingTask | null {
       word,
       skill: 'sentences',
       label: 'Im Satz',
-      prompt: `Wie antwortest du passend auf „${word.target}“?`,
+      prompt: `Wie antwortest du passend auf „${word.target.split(/\s+[—–]\s+/)[0]}“?`,
       answer: word.responseTarget,
       explanation: word.responseTranslation ?? 'Passende Gesprächsantwort.',
     };

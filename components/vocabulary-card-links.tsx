@@ -30,6 +30,9 @@ export function VocabularyCardLinks({
           ? 'Verbkarte mit Formen ansehen'
           : 'Wortkarte ansehen'}
       </Button>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Nachschlagen zeigt auch die Lösung.
+      </p>
       {related.length > 0 && (
         <details className="mt-2 rounded-xl border p-3 text-left text-sm">
           <summary className="cursor-pointer font-semibold text-primary">

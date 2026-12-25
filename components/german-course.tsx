@@ -250,6 +250,7 @@ function GermanPractice({ words, roundNumber, onReview, onCard, onRepeat, onClos
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sema kwa Kijerumani</p>
               <h2 className="mt-5 font-heading text-4xl font-bold text-primary">{current.word.translation}</h2>
               <Button variant="outline" className="mt-5 rounded-xl" onClick={() => onCard(current.word)}><BookOpen /> Angalia kadi ya neno</Button>
+              <p className="mt-1 text-xs text-muted-foreground">Ukifungua kadi utaona jibu pia.</p>
               <label htmlFor="german-answer" className="mt-8 block text-sm font-medium">Andika jibu lako</label>
               <Input id="german-answer" autoFocus className="mt-2 h-12 rounded-xl text-center text-lg" value={answer} onChange={(event) => setAnswer(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') setRevealed(true); }} placeholder="Jibu kwa Kijerumani …" />
               {!revealed ? (
