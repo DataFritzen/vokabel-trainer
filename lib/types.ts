@@ -194,7 +194,7 @@ export type AppSettings = {
 };
 
 export type AppSnapshot = {
-  version: 5;
+  version: 6;
   vocabulary: VocabularyItem[];
   deletedVocabularyIds: string[];
   startedLearningPackIds: string[];

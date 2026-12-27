@@ -11,7 +11,6 @@ import { getMedia } from '@/lib/db';
 import { LearningIllustration } from '@/components/learning-illustration';
 import { VocabularyCardLinks } from '@/components/vocabulary-card-links';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
-import { cardForDirection } from '@/lib/learning-direction';
 import { intervalLabel, ratingLabels } from '@/lib/scheduler';
 import type { LearningDirection, VocabularyItem } from '@/lib/types';
 
@@ -200,7 +199,7 @@ export function LearningSession({
   direction: LearningDirection;
   onDirectionChange: (direction: LearningDirection) => void;
   onClose: () => void;
-  onReview: (item: VocabularyItem, grade: Grade, direction: LearningDirection) => void;
+  onReview: (item: VocabularyItem, grade: Grade) => void;
   onSaveMemoryHelp: (
     item: VocabularyItem,
     values: MemoryHelpValues,
@@ -237,7 +236,6 @@ export function LearningSession({
   const showMnemonic = revealed && Boolean(mnemonic);
   const solution = direction === 'sw-de' ? current.word.translation : current.word.target;
   const prompt = direction === 'sw-de' ? current.word.target : current.word.translation;
-  const card = cardForDirection(current.word, direction);
   const expected = solution.split('/')[0].trim();
   const roughlyCorrect =
     Boolean(normalize(answer)) &&
@@ -256,7 +254,7 @@ export function LearningSession({
   };
 
   const rate = (grade: Grade) => {
-    onReview(current.word, grade, direction);
+    onReview(current.word, grade);
     let nextQueue = queue;
     if (grade === 1 && current.tries < 1) {
       nextQueue = [...queue, { word: current.word, tries: 1 }];
@@ -456,8 +454,8 @@ export function LearningSession({
                           <span>{ratingLabels[grade].label}</span>
                           <span className="text-[10px] font-normal opacity-65">
                             {grade === 1
-                              ? `diese Runde · ${intervalLabel(card, grade)}`
-                              : intervalLabel(card, grade)}
+                              ? `diese Runde · ${intervalLabel(current.word.card, grade)}`
+                              : intervalLabel(current.word.card, grade)}
                           </span>
                         </Button>
                       ))}

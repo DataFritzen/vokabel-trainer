@@ -7,7 +7,6 @@ import { ensureVocabularySkillCards } from '@/lib/vocabulary-training';
 import type { AppSnapshot, BackupFile } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
 import { createGermanGrammarExercises, createGermanVocabulary } from '@/lib/german-course';
-import { newCard } from '@/lib/scheduler';
 
 const DB_NAME = 'sema-7';
 const DB_VERSION = 1;
@@ -45,12 +44,11 @@ export function createInitialSnapshot(): AppSnapshot {
   const vocabulary = [...createSeedVocabulary(), ...createGermanVocabulary()].map((word) =>
     ensureVocabularySkillCards({
       ...word,
-      reverseCard: word.language === 'sw' ? word.reverseCard ?? newCard() : word.reverseCard,
       learningStatus: plannedIds.has(word.id) ? 'planned' : word.learningStatus,
     }),
   );
   return {
-    version: 5,
+    version: 6,
     vocabulary,
     deletedVocabularyIds: [],
     startedLearningPackIds: [],
@@ -83,7 +81,7 @@ type LegacySnapshot = Omit<
   | 'startedLearningPackIds'
   | 'wordSkillReviews'
 > & {
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   grammarExercises?: AppSnapshot['grammarExercises'];
   grammarReviews?: AppSnapshot['grammarReviews'];
   deletedVocabularyIds?: string[];
@@ -157,10 +155,13 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
           ? { ...word, learningStatus: 'planned' as const }
           : word,
       ),
-  ]).map((word) =>
-    ensureVocabularySkillCards({
-      ...word,
-      reverseCard: word.language === 'sw' ? word.reverseCard ?? newCard() : word.reverseCard,
+  ]).map((word) => {
+    const { reverseCard, ...sharedWord } = word;
+    return ensureVocabularySkillCards({
+      ...sharedWord,
+      card: raw.version < 6 && reverseCard && reverseCard.reps > word.card.reps
+        ? reverseCard
+        : word.card,
       learningStatus:
         raw.version < 4 &&
         word.language === 'sw' &&
@@ -168,8 +169,8 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
         !startedIds.has(word.learningPackId)
           ? 'planned'
           : word.learningStatus,
-    }),
-  );
+    });
+  });
   const generated = [...createGrammarExercises(vocabulary), ...createGermanGrammarExercises()];
   const storedById = new Map(
     (raw.grammarExercises ?? []).map((exercise) => [exercise.id, exercise]),
@@ -180,7 +181,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
   });
   return {
     ...raw,
-    version: 5,
+    version: 6,
     vocabulary,
     deletedVocabularyIds,
     startedLearningPackIds,
