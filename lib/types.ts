@@ -1,4 +1,5 @@
 export type LanguageCode = 'sw' | 'de' | 'es';
+export type LearningDirection = 'sw-de' | 'de-sw';
 export type WordSkillArea = 'meaning' | 'forms' | 'sentences';
 export type VerbFormKey =
   | 'present'
@@ -96,6 +97,7 @@ export type VocabularyItem = {
   imageMediaId?: string;
   audioMediaId?: string;
   card: SerializedCard;
+  reverseCard?: SerializedCard;
   skillCards?: {
     sentences: SerializedCard;
     forms: Partial<Record<VerbFormKey, SerializedCard>>;
@@ -151,6 +153,7 @@ export type GrammarReviewEntry = {
 export type ReviewEntry = {
   id: string;
   vocabularyId: string;
+  direction?: LearningDirection;
   rating: 1 | 2 | 3 | 4;
   reviewedAt: string;
   dayKey?: string;
@@ -171,12 +174,14 @@ export type WordSkillReviewEntry = {
 export type ActiveRound = {
   dayKey: string;
   language: LanguageCode;
+  direction?: LearningDirection;
   vocabularyIds: string[];
   roundNumber: number;
 };
 
 export type AppSettings = {
   activeLanguage: LanguageCode;
+  swahiliDirection?: LearningDirection;
   courseChosen?: boolean;
   dailyGoal: number;
   targetDate: string;

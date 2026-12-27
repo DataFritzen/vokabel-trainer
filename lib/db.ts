@@ -7,6 +7,7 @@ import { ensureVocabularySkillCards } from '@/lib/vocabulary-training';
 import type { AppSnapshot, BackupFile } from '@/lib/types';
 import { auditVocabulary } from '@/lib/vocabulary-audit';
 import { createGermanGrammarExercises, createGermanVocabulary } from '@/lib/german-course';
+import { newCard } from '@/lib/scheduler';
 
 const DB_NAME = 'sema-7';
 const DB_VERSION = 1;
@@ -44,6 +45,7 @@ export function createInitialSnapshot(): AppSnapshot {
   const vocabulary = [...createSeedVocabulary(), ...createGermanVocabulary()].map((word) =>
     ensureVocabularySkillCards({
       ...word,
+      reverseCard: word.language === 'sw' ? word.reverseCard ?? newCard() : word.reverseCard,
       learningStatus: plannedIds.has(word.id) ? 'planned' : word.learningStatus,
     }),
   );
@@ -58,6 +60,7 @@ export function createInitialSnapshot(): AppSnapshot {
     grammarReviews: [],
     settings: {
       activeLanguage: 'sw',
+      swahiliDirection: 'sw-de',
       courseChosen: false,
       dailyGoal: 7,
       targetDate: '2026-12-01',
@@ -157,6 +160,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
   ]).map((word) =>
     ensureVocabularySkillCards({
       ...word,
+      reverseCard: word.language === 'sw' ? word.reverseCard ?? newCard() : word.reverseCard,
       learningStatus:
         raw.version < 4 &&
         word.language === 'sw' &&
@@ -186,6 +190,7 @@ function migrateSnapshot(raw: LegacySnapshot): AppSnapshot {
     settings: {
       ...raw.settings,
       courseChosen: raw.settings.courseChosen ?? true,
+      swahiliDirection: raw.settings.swahiliDirection ?? 'sw-de',
       targetLevel: raw.settings.targetLevel ?? 'B1',
       regionalFocus: raw.settings.regionalFocus ?? 'paje-michamvi',
       regionalTrackEnabled: raw.settings.regionalTrackEnabled ?? true,

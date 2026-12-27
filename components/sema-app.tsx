@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 import { learningPacks } from '@/lib/curriculum';
 import {
   createBackup,
@@ -54,8 +55,9 @@ import {
   saveSnapshot,
 } from '@/lib/db';
 import { grammarExercisesForVocabulary } from '@/lib/grammar-content';
-import { learningStage, learningStageMeta } from '@/lib/learning-status';
-import { isDue, schedule } from '@/lib/scheduler';
+import { learningStageMeta } from '@/lib/learning-status';
+import { cardForDirection, stageForDirection } from '@/lib/learning-direction';
+import { isDue, newCard, schedule } from '@/lib/scheduler';
 import { dueGrammarExercises, exercisesForPack } from '@/lib/unit-grammar';
 import {
   buildVocabularyTrainingTasks,
@@ -72,6 +74,7 @@ import type {
   AppSnapshot,
   BackupFile,
   GrammarExercise,
+  LearningDirection,
   VocabularyItem,
 } from '@/lib/types';
 
@@ -128,16 +131,17 @@ function buildDailyRound(
   snapshot: AppSnapshot,
   words: VocabularyItem[],
   roundNumber: number,
+  direction: LearningDirection,
 ) {
   const dayKey = localDayKey();
   const reviews = snapshot.reviews.filter(
-    (review) => reviewDayKey(review) === dayKey,
+    (review) => reviewDayKey(review) === dayKey && (review.direction ?? 'sw-de') === direction,
   );
   const lastByWord = new Map<string, (typeof reviews)[number]>();
   for (const review of reviews) lastByWord.set(review.vocabularyId, review);
 
   const activeIds = new Set(
-    snapshot.activeRound?.dayKey === dayKey
+    snapshot.activeRound?.dayKey === dayKey && (snapshot.activeRound.direction ?? 'sw-de') === direction
       ? snapshot.activeRound.vocabularyIds
       : [],
   );
@@ -150,11 +154,13 @@ function buildDailyRound(
     )?.order ?? Infinity;
   const pool = words.filter((word) => {
     const seenToday = lastByWord.has(word.id);
-    return word.card.reps === 0 || seenToday || isDue(word.card);
+    const card = cardForDirection(word, direction);
+    return card.reps === 0 || seenToday || isDue(card);
   });
 
   const score = (word: VocabularyItem) => {
     const review = lastByWord.get(word.id);
+    const card = cardForDirection(word, direction);
     const roleBonus =
       word.curriculum?.role === 'core'
         ? 110
@@ -172,16 +178,16 @@ function buildDailyRound(
     // begonnenen Einheit liegen, warten hinter fälligen Wiederholungen.
     if (
       !review &&
-      word.card.reps === 0 &&
+      card.reps === 0 &&
       unitOrder > nextUnstartedOrder &&
       !snapshot.startedLearningPackIds.includes(unitId ?? '')
     )
       return 250 + unitBonus - (activeIds.has(word.id) ? 20 : 0);
     if (!review)
       return (
-        (word.card.reps > 0 && isDue(word.card)
+        (card.reps > 0 && isDue(card)
           ? 500
-          : word.learningPackId === 'a1-greetings' && word.card.reps === 0
+          : word.learningPackId === 'a1-greetings' && card.reps === 0
             ? 620
             : 400 + roleBonus + unitBonus) - (activeIds.has(word.id) ? 20 : 0)
       );
@@ -194,7 +200,7 @@ function buildDailyRound(
 
   const candidates = pool.length ? pool : words;
   return [...candidates]
-    .sort((a, b) => score(b) - score(a) || a.card.reps - b.card.reps)
+    .sort((a, b) => score(b) - score(a) || cardForDirection(a, direction).reps - cardForDirection(b, direction).reps)
     .slice(0, snapshot.settings.dailyGoal);
 }
 
@@ -291,6 +297,17 @@ export function SemaApp() {
       </>
     );
 
+  const learningDirection = snapshot.settings.swahiliDirection ?? 'sw-de';
+  const changeLearningDirection = (direction: LearningDirection, inSession = false) => {
+    setSnapshot((current) => current && ({
+      ...current,
+      settings: { ...current.settings, swahiliDirection: direction },
+      activeRound: inSession && current.activeRound
+        ? { ...current.activeRound, direction }
+        : current.activeRound,
+    }));
+  };
+
   const languageWords = snapshot.vocabulary.filter(
     (word) =>
       word.language === snapshot.settings.activeLanguage &&
@@ -312,7 +329,7 @@ export function SemaApp() {
   // Formübungen kommen erst, wenn das zugehörige Wort mindestens einmal
   // gelernt wurde – sonst würde die Form vor der Bedeutung abgefragt.
   const learnedWordIds = new Set(
-    words.filter((word) => word.card.reps > 0).map((word) => word.id),
+    words.filter((word) => word.card.reps > 0 || (word.reverseCard?.reps ?? 0) > 0).map((word) => word.id),
   );
   const readyGrammarExercises = activeGrammarExercises.filter(
     (exercise) =>
@@ -326,18 +343,19 @@ export function SemaApp() {
     : sessionPack
       ? exercisesForPack(sessionPack, readyGrammarExercises)
       : dueGrammarExercises(readyGrammarExercises);
-  const due = words.filter((word) => isDue(word.card)).length;
-  const learned = words.filter((word) => learningStage(word) === 'safe').length;
+  const due = words.filter((word) => isDue(cardForDirection(word, learningDirection))).length;
+  const learned = words.filter((word) => stageForDirection(word, learningDirection) === 'safe').length;
   const todayKey = localDayKey();
   const todayCount = snapshot.reviews.filter(
-    (review) => reviewDayKey(review) === todayKey && activeWordIds.has(review.vocabularyId),
+    (review) => reviewDayKey(review) === todayKey && activeWordIds.has(review.vocabularyId) && (review.direction ?? 'sw-de') === learningDirection,
   ).length;
 
   const openCurrentRound = () => {
     const dayKey = localDayKey();
     const active =
       snapshot.activeRound?.dayKey === dayKey &&
-      snapshot.activeRound.language === snapshot.settings.activeLanguage
+      snapshot.activeRound.language === snapshot.settings.activeLanguage &&
+      (snapshot.activeRound.direction ?? 'sw-de') === learningDirection
         ? snapshot.activeRound
         : undefined;
     if (active) {
@@ -357,7 +375,7 @@ export function SemaApp() {
       snapshot.activeRound?.dayKey === dayKey
         ? snapshot.activeRound.roundNumber + 1
         : 1;
-    const selected = buildDailyRound(snapshot, words, roundNumber);
+    const selected = buildDailyRound(snapshot, words, roundNumber, learningDirection);
     if (!selected.length) {
       setToast('In deinem aktiven Lernplan sind noch keine Karten vorhanden.');
       return;
@@ -367,6 +385,7 @@ export function SemaApp() {
       activeRound: {
         dayKey,
         language: snapshot.settings.activeLanguage,
+        direction: learningDirection,
         vocabularyIds: selected.map((word) => word.id),
         roundNumber,
       },
@@ -412,6 +431,7 @@ export function SemaApp() {
       activeRound: {
         dayKey,
         language: snapshot.settings.activeLanguage,
+        direction: learningDirection,
         vocabularyIds: selected.map((word) => word.id),
         roundNumber,
       },
@@ -445,7 +465,10 @@ export function SemaApp() {
   const saveWord = (item: VocabularyItem) =>
     setSnapshot((current) => {
       if (!current) return current;
-      const prepared = ensureVocabularySkillCards(item);
+      const prepared = ensureVocabularySkillCards({
+        ...item,
+        reverseCard: item.language === 'sw' ? item.reverseCard ?? newCard() : item.reverseCard,
+      });
       const vocabulary = current.vocabulary.some((word) => word.id === item.id)
         ? current.vocabulary.map((word) =>
             word.id === item.id ? prepared : word,
@@ -586,14 +609,14 @@ export function SemaApp() {
     );
     setToast('Vokabel wieder in den Lernplan aufgenommen.');
   };
-  const addReview = (item: VocabularyItem, grade: Grade) =>
+  const addReview = (item: VocabularyItem, grade: Grade, direction: LearningDirection) =>
     setSnapshot((current) => {
       if (!current) return current;
       const now = new Date();
       const dayKey = localDayKey(now);
       const firstReviewToday = !current.reviews.some(
         (review) =>
-          review.vocabularyId === item.id && reviewDayKey(review) === dayKey,
+          review.vocabularyId === item.id && reviewDayKey(review) === dayKey && (review.direction ?? 'sw-de') === direction,
       );
       return {
         ...current,
@@ -601,9 +624,13 @@ export function SemaApp() {
           word.id === item.id
             ? {
                 ...word,
-                card: firstReviewToday
-                  ? schedule(word.card, grade, now)
-                  : word.card,
+                ...(direction === 'de-sw'
+                  ? { reverseCard: firstReviewToday
+                    ? schedule(word.reverseCard ?? newCard(now), grade, now)
+                    : word.reverseCard }
+                  : { card: firstReviewToday
+                    ? schedule(word.card, grade, now)
+                    : word.card }),
                 updatedAt: now.toISOString(),
               }
             : word,
@@ -613,11 +640,12 @@ export function SemaApp() {
           {
             id: crypto.randomUUID(),
             vocabularyId: item.id,
+            direction,
             rating: grade,
             reviewedAt: now.toISOString(),
             dayKey,
             roundNumber: current.activeRound?.roundNumber,
-            wasNew: firstReviewToday && item.card.reps === 0,
+            wasNew: firstReviewToday && cardForDirection(item, direction).reps === 0,
           },
         ],
       };
@@ -839,6 +867,8 @@ export function SemaApp() {
               due={due}
               learned={learned}
               todayCount={todayCount}
+              direction={learningDirection}
+              onDirectionChange={(direction) => changeLearningDirection(direction)}
               onStart={openCurrentRound}
               onNewRound={createNewRound}
               onStartPack={startLearningPack}
@@ -849,6 +879,7 @@ export function SemaApp() {
           {view === 'path' && (
             <LearningPath
               words={languageWords}
+              direction={learningDirection}
               exercises={activeGrammarExercises}
               startedPackIds={snapshot.startedLearningPackIds}
               onStart={startLearningPack}
@@ -865,6 +896,7 @@ export function SemaApp() {
           {view === 'words' && (
             <Words
               words={words}
+              direction={learningDirection}
               archivedWords={archivedWords}
               onSelect={setSelectedWord}
               onRestore={restoreWord}
@@ -963,6 +995,8 @@ export function SemaApp() {
           words={session.words}
           allWords={snapshot.vocabulary}
           onOpenWord={setSelectedWord}
+          direction={learningDirection}
+          onDirectionChange={(direction) => changeLearningDirection(direction, true)}
           roundNumber={snapshot.activeRound?.roundNumber ?? 1}
           onClose={() => setSession(null)}
           onReview={addReview}
@@ -1091,6 +1125,8 @@ function Today({
   due,
   learned,
   todayCount,
+  direction,
+  onDirectionChange,
   onStart,
   onNewRound,
   onStartPack,
@@ -1103,6 +1139,8 @@ function Today({
   due: number;
   learned: number;
   todayCount: number;
+  direction: LearningDirection;
+  onDirectionChange: (direction: LearningDirection) => void;
   onStart: () => void;
   onNewRound: () => void;
   onStartPack: (packId: string) => void;
@@ -1120,7 +1158,7 @@ function Today({
   const packWords = firstPack.vocabularyIds
     .map((id) => curriculumWords.find((word) => word.id === id))
     .filter((word): word is VocabularyItem => Boolean(word));
-  const packPracticed = packWords.filter((word) => word.card.reps > 0).length;
+  const packPracticed = packWords.filter((word) => cardForDirection(word, direction).reps > 0).length;
   const speak = () => {
     if (!focus || !('speechSynthesis' in window)) return;
     const speech = new SpeechSynthesisUtterance(focus.target);
@@ -1158,7 +1196,7 @@ function Today({
               <div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-[.2em] text-white/65">
                   Deine Runde heute
-                  {snapshot.activeRound?.dayKey === localDayKey()
+                  {snapshot.activeRound?.dayKey === localDayKey() && (snapshot.activeRound.direction ?? 'sw-de') === direction
                     ? ` · Runde ${snapshot.activeRound.roundNumber}`
                     : ''}
                 </p>
@@ -1191,7 +1229,7 @@ function Today({
             <div className="mb-3 flex justify-between text-xs text-white/75">
               <span>{due} Karten langfristig fällig</span>
               <span>
-                {snapshot.activeRound?.vocabularyIds.length ?? 0} fest
+                {snapshot.activeRound && (snapshot.activeRound.direction ?? 'sw-de') === direction ? snapshot.activeRound.vocabularyIds.length : 0} fest
                 ausgewählt
               </span>
             </div>
@@ -1199,12 +1237,22 @@ function Today({
               value={Math.min(100, (todayCount / 35) * 100)}
               className="mb-7 [&_[data-slot=progress-track]]:bg-white/15 [&_[data-slot=progress-indicator]]:bg-[#ffc081]"
             />
+            <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-white/75">Abfragerichtung:</span>
+              <span className={direction === 'sw-de' ? 'font-semibold' : 'text-white/60'}>Swahili → Deutsch</span>
+              <Switch
+                aria-label="Deutsch nach Swahili abfragen"
+                checked={direction === 'de-sw'}
+                onCheckedChange={(checked) => onDirectionChange(checked ? 'de-sw' : 'sw-de')}
+              />
+              <span className={direction === 'de-sw' ? 'font-semibold' : 'text-white/60'}>Deutsch → Swahili</span>
+            </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 onClick={onStart}
                 className="h-12 rounded-xl bg-[#ffd09d] text-[#173e39] hover:bg-[#ffe0bc]"
               >
-                {snapshot.activeRound?.dayKey === localDayKey()
+                {snapshot.activeRound?.dayKey === localDayKey() && (snapshot.activeRound.direction ?? 'sw-de') === direction
                   ? 'Runde wiederholen'
                   : 'Erste Runde starten'}{' '}
                 <ArrowRight />
@@ -1324,7 +1372,7 @@ function Today({
                       </span>
                     </span>
                     <span className="text-[10px] text-primary">
-                      {learningStageMeta[learningStage(word)].label}
+                      {learningStageMeta[stageForDirection(word, direction)].label}
                     </span>
                   </button>
                 ))}
@@ -1365,7 +1413,7 @@ function Today({
                   </span>
                 </div>
                 <span className="rounded-full bg-secondary px-2.5 py-1 text-xs">
-                  {word.card.reps ? 'Lernen' : 'Neu'}
+                  {cardForDirection(word, direction).reps ? 'Lernen' : 'Neu'}
                 </span>
               </CardContent>
             </Card>
@@ -1378,11 +1426,13 @@ function Today({
 
 function Words({
   words,
+  direction,
   archivedWords,
   onSelect,
   onRestore,
 }: {
   words: VocabularyItem[];
+  direction: LearningDirection;
   archivedWords: VocabularyItem[];
   onSelect: (item: VocabularyItem) => void;
   onRestore: (id: string) => void;
@@ -1430,7 +1480,7 @@ function Words({
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         {shown.map((word) => {
-          const stage = learningStage(word);
+          const stage = stageForDirection(word, direction);
           return (
             <button
               key={word.id}

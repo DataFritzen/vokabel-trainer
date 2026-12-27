@@ -23,14 +23,17 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { learningPacks, pathStages, unitsPerWeek } from '@/lib/curriculum';
 import { grammarLessons } from '@/lib/grammar-content';
+import { cardForDirection } from '@/lib/learning-direction';
+import { masteryPercent } from '@/lib/scheduler';
 import { belongsToPack, exercisesForPack } from '@/lib/unit-grammar';
 import { wordMastery } from '@/lib/vocabulary-training';
-import type { GrammarExercise, VocabularyItem } from '@/lib/types';
+import type { GrammarExercise, LearningDirection, VocabularyItem } from '@/lib/types';
 
 export function LearningPath({
   words,
   exercises,
   startedPackIds,
+  direction,
   onStart,
   onGrammar,
   onWord,
@@ -38,6 +41,7 @@ export function LearningPath({
   words: VocabularyItem[];
   exercises: GrammarExercise[];
   startedPackIds: string[];
+  direction: LearningDirection;
   onStart: (packId: string) => void;
   onGrammar: (items: GrammarExercise[]) => void;
   onWord: (word: VocabularyItem) => void;
@@ -114,7 +118,7 @@ export function LearningPath({
         const started =
           pack.activation === 'already-active' ||
           startedPackIds.includes(pack.id);
-        const practiced = packWords.filter((word) => word.card.reps > 0).length;
+        const practiced = packWords.filter((word) => cardForDirection(word, direction).reps > 0).length;
         const stage = pathStages[pack.week ?? 0];
         const lessons = grammarLessons.filter((lesson) =>
           (pack.grammarLessonIds ?? []).includes(lesson.id),
@@ -128,7 +132,7 @@ export function LearningPath({
         const average = packWords.length
           ? Math.round(
               packWords.reduce(
-                (sum, word) => sum + wordMastery(word).overall,
+                (sum, word) => sum + (direction === 'sw-de' ? wordMastery(word).overall : masteryPercent(cardForDirection(word, direction))),
                 0,
               ) / packWords.length,
             )
@@ -228,7 +232,7 @@ export function LearningPath({
                             {word.translation}
                           </span>
                         </span>
-                        {started && word.card.reps > 0 && (
+                        {started && cardForDirection(word, direction).reps > 0 && (
                           <Check className="size-4 text-primary" />
                         )}
                       </button>

@@ -6,12 +6,14 @@ import { Check, ImagePlus, Lightbulb, Save, Volume2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 import { getMedia } from '@/lib/db';
 import { LearningIllustration } from '@/components/learning-illustration';
 import { VocabularyCardLinks } from '@/components/vocabulary-card-links';
 import { mnemonicTextFor } from '@/lib/mnemonic-content';
+import { cardForDirection } from '@/lib/learning-direction';
 import { intervalLabel, ratingLabels } from '@/lib/scheduler';
-import type { VocabularyItem } from '@/lib/types';
+import type { LearningDirection, VocabularyItem } from '@/lib/types';
 
 export type Grade = 1 | 2 | 3 | 4;
 type MemoryHelpValues = { personalMnemonic?: string; image?: File };
@@ -182,6 +184,8 @@ export function LearningSession({
   words,
   allWords,
   roundNumber,
+  direction,
+  onDirectionChange,
   onClose,
   onReview,
   onSaveMemoryHelp,
@@ -193,8 +197,10 @@ export function LearningSession({
   words: VocabularyItem[];
   allWords: VocabularyItem[];
   roundNumber: number;
+  direction: LearningDirection;
+  onDirectionChange: (direction: LearningDirection) => void;
   onClose: () => void;
-  onReview: (item: VocabularyItem, grade: Grade) => void;
+  onReview: (item: VocabularyItem, grade: Grade, direction: LearningDirection) => void;
   onSaveMemoryHelp: (
     item: VocabularyItem,
     values: MemoryHelpValues,
@@ -229,12 +235,16 @@ export function LearningSession({
     );
   const mnemonic = mnemonicTextFor(current.word);
   const showMnemonic = revealed && Boolean(mnemonic);
-  const solution = current.word.translation;
+  const solution = direction === 'sw-de' ? current.word.translation : current.word.target;
+  const prompt = direction === 'sw-de' ? current.word.target : current.word.translation;
+  const card = cardForDirection(current.word, direction);
   const expected = solution.split('/')[0].trim();
   const roughlyCorrect =
     Boolean(normalize(answer)) &&
-    (normalize(solution).includes(normalize(answer)) ||
-      normalize(answer).includes(normalize(expected)));
+    (direction === 'de-sw'
+      ? normalize(answer) === normalize(expected)
+      : normalize(solution).includes(normalize(answer)) ||
+        normalize(answer).includes(normalize(expected)));
 
   const speak = () => {
     if (!current || !('speechSynthesis' in window)) return;
@@ -246,7 +256,7 @@ export function LearningSession({
   };
 
   const rate = (grade: Grade) => {
-    onReview(current.word, grade);
+    onReview(current.word, grade, direction);
     let nextQueue = queue;
     if (grade === 1 && current.tries < 1) {
       nextQueue = [...queue, { word: current.word, tries: 1 }];
@@ -336,21 +346,34 @@ export function LearningSession({
                 <Progress value={(doneIds.length / words.length) * 100} />
               </div>
             </header>
+            <div className="flex flex-wrap items-center justify-center gap-2 border-b px-4 py-3 text-xs">
+              <span className={direction === 'sw-de' ? 'font-semibold' : 'text-muted-foreground'}>Swahili → Deutsch</span>
+              <Switch
+                aria-label="Deutsch nach Swahili abfragen"
+                checked={direction === 'de-sw'}
+                onCheckedChange={(checked) => {
+                  setAnswer('');
+                  setRevealed(false);
+                  onDirectionChange(checked ? 'de-sw' : 'sw-de');
+                }}
+              />
+              <span className={direction === 'de-sw' ? 'font-semibold' : 'text-muted-foreground'}>Deutsch → Swahili</span>
+            </div>
             <div className="flex flex-1 flex-col items-center justify-center p-5 sm:p-10">
               {revealed && (current.word.imageMediaId ? <ImageAsset id={current.word.imageMediaId} /> : <LearningIllustration word={current.word} />)}
               <span className="rounded-full bg-primary/8 px-3 py-1 text-xs font-medium text-primary">
                 {current.word.category}
               </span>
               <h2 className="mt-5 text-center font-heading text-4xl font-bold text-primary sm:text-5xl">
-                {current.word.target}
+                {prompt}
               </h2>
-              <button
+              {(direction === 'sw-de' || revealed) && <><button
                 onClick={speak}
                 className="mt-4 flex items-center gap-2 rounded-full border px-4 py-2 text-sm hover:bg-muted"
               >
                 <Volume2 className="size-4" /> Gerätestimme
               </button>
-              <AudioAsset id={current.word.audioMediaId} />
+              <AudioAsset id={current.word.audioMediaId} /></>}
               <VocabularyCardLinks
                 word={current.word}
                 words={allWords}
@@ -375,7 +398,7 @@ export function LearningSession({
                   htmlFor="round-answer"
                   className="mb-2 block text-center text-xs font-medium uppercase tracking-wider text-muted-foreground"
                 >
-                  Was bedeutet das?
+                  {direction === 'sw-de' ? 'Was bedeutet das?' : 'Wie heißt das auf Swahili?'}
                 </label>
                 <Input
                   id="round-answer"
@@ -386,7 +409,7 @@ export function LearningSession({
                     if (event.key === 'Enter') setRevealed(true);
                   }}
                   className="h-12 rounded-xl text-center text-base"
-                  placeholder="Deine deutsche Antwort …"
+                  placeholder={direction === 'sw-de' ? 'Deine deutsche Antwort …' : 'Deine Swahili-Antwort …'}
                 />
                 {!revealed ? (
                   <Button
@@ -433,8 +456,8 @@ export function LearningSession({
                           <span>{ratingLabels[grade].label}</span>
                           <span className="text-[10px] font-normal opacity-65">
                             {grade === 1
-                              ? `diese Runde · ${intervalLabel(current.word.card, grade)}`
-                              : intervalLabel(current.word.card, grade)}
+                              ? `diese Runde · ${intervalLabel(card, grade)}`
+                              : intervalLabel(card, grade)}
                           </span>
                         </Button>
                       ))}
